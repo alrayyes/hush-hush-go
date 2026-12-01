@@ -12,8 +12,14 @@ if [ "$(grep -cE '^[[:space:]]*Packages[[:space:]]*=' .vale.ini)" -ne 1 ]; then
   exit 1
 fi
 
+packages="$(sed -n 's/^[[:space:]]*Packages[[:space:]]*=//p' .vale.ini | tr ',' ' ')"
+if [ -z "$(printf '%s' "$packages" | tr -d '[:space:]')" ]; then
+  echo "test-vale-pins: the Packages line in .vale.ini is empty" >&2
+  exit 1
+fi
+
 fail=0
-for package in $(sed -n 's/^[[:space:]]*Packages[[:space:]]*=//p' .vale.ini | tr ',' ' '); do
+for package in $packages; do
   if ! printf '%s' "$package" |
     grep -Eq '^https://.+/releases/download/v[0-9]+\.[0-9]+\.[0-9]+/[A-Za-z-]+\.zip$'; then
     echo "test-vale-pins: $package is not pinned to a versioned release URL" >&2
