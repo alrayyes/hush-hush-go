@@ -14,6 +14,7 @@ cd "$(dirname "$0")/.."
 # With arguments, lint just those files (the pre-commit hook passes the staged
 # ones); with none, the whole house set, as pre-push and CI do.
 if [ "$#" -eq 0 ]; then
+  ./scripts/test-vale-pins.sh
   set -- README.md CONTRIBUTING.md CLAUDE.md SECURITY.md
 fi
 
