@@ -25,6 +25,10 @@ bun install
 The `prepare` script runs `lefthook install` for you — an uninstalled hook
 silently does nothing, which is worse than not having one.
 
+`.vale.ini` pins each Vale package to a
+release URL, so bump them by hand; `scripts/lint-vale.sh` fails on an
+unpinned one.
+
 This repo pulls hush-hush's OpenAPI spec in as a git submodule. Clone with
 `git clone --recurse-submodules`, or run `git submodule update --init` after
 a plain clone.
