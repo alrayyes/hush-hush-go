@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.7.11](https://github.com/alrayyes/hush-hush-go/compare/v4.7.10...v4.7.11) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/oapi-codegen/runtime ([#311](https://github.com/alrayyes/hush-hush-go/issues/311)) ([3c5bdaf](https://github.com/alrayyes/hush-hush-go/commit/3c5bdaff9a09e1f83fca08fd5bfcae631b7a42fd))
+* **deps:** bump github.com/oapi-codegen/runtime ([#316](https://github.com/alrayyes/hush-hush-go/issues/316)) ([ee3d647](https://github.com/alrayyes/hush-hush-go/commit/ee3d64750fbf4a4d67be7fad9cfcda777cdeb197))
+* **deps:** bump github.com/pact-foundation/pact-go/v2 ([#314](https://github.com/alrayyes/hush-hush-go/issues/314)) ([c3b884b](https://github.com/alrayyes/hush-hush-go/commit/c3b884be6ee927e2b43f24d93c5aa1ed9504c068))
+* **deps:** bump the go-dependencies group with 2 updates ([#309](https://github.com/alrayyes/hush-hush-go/issues/309)) ([45b0e9e](https://github.com/alrayyes/hush-hush-go/commit/45b0e9ed9fcd4b4e049bd15af53473423e918302))
+
 ## [4.7.10](https://github.com/alrayyes/hush-hush-go/compare/v4.7.9...v4.7.10) (2026-10-16)
 
 
