@@ -26,7 +26,7 @@ jobs:
           go-version-file: go.mod
       - run: ./scripts/hook-tool.sh actionlint
       # The wrapper the hooks run their images through, and the shellcheck image that lints it.
-      - run: ./scripts/test-hook-tool.sh && ./scripts/hook-tool.sh shellcheck scripts/hook-tool.sh scripts/test-hook-tool.sh scripts/vale.sh scripts/lint-vale.sh scripts/lint-ltex.sh
+      - run: ./scripts/test-hook-tool.sh && ./scripts/test-spec-change.sh && ./scripts/hook-tool.sh shellcheck scripts/hook-tool.sh scripts/test-hook-tool.sh scripts/vale.sh scripts/lint-vale.sh scripts/lint-ltex.sh scripts/spec-change.sh scripts/test-spec-change.sh
 
   lint:
     runs-on: ubuntu-24.04
