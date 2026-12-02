@@ -108,6 +108,27 @@ func (e TokenStatus) Valid() bool {
 	}
 }
 
+// Defines values for QueryAuditLogParamsSort.
+const (
+	QueryAuditLogParamsSortAction   QueryAuditLogParamsSort = "action"
+	QueryAuditLogParamsSortActor    QueryAuditLogParamsSort = "actor"
+	QueryAuditLogParamsSortObjectId QueryAuditLogParamsSort = "object_id"
+)
+
+// Valid indicates whether the value is a known member of the QueryAuditLogParamsSort enum.
+func (e QueryAuditLogParamsSort) Valid() bool {
+	switch e {
+	case QueryAuditLogParamsSortAction:
+		return true
+	case QueryAuditLogParamsSortActor:
+		return true
+	case QueryAuditLogParamsSortObjectId:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for QueryAuditLogParamsOrder.
 const (
 	Asc  QueryAuditLogParamsOrder = "asc"
@@ -963,15 +984,34 @@ type QueryAuditLogParams struct {
 	// same reason as `after`.
 	Before *int64 `form:"before,omitempty" json:"before,omitempty"`
 
-	// Order Sort direction by entry id. `asc` (the default) is oldest
-	// first; `desc` is newest first, so combined with limit it
-	// returns the newest entries - `?object_id=x&order=desc&limit=3`
-	// is an object's three latest events.
+	// Sort Sort the whole log by this column rather than by entry id.
+	// `actor` sorts by the label the entry's verified actor is shown
+	// as: `admin`, `consumer-token:<id>`, `none` or `token:<id>`.
+	// Entries that tie on the column follow id order, in the
+	// direction `order` gives. Page with `cursor`: `after` and
+	// `before` only bound an id window.
+	Sort *QueryAuditLogParamsSort `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// Order Sort direction, of `sort` when given and of entry id otherwise.
+	// `asc` (the default) is lowest or oldest first; `desc` is the
+	// reverse, so combined with limit and no `sort` it returns the
+	// newest entries - `?object_id=x&order=desc&limit=3` is an
+	// object's three latest events.
 	Order *QueryAuditLogParamsOrder `form:"order,omitempty" json:"order,omitempty"`
+
+	// Cursor The id of the last entry of the page you have: return the
+	// entries that follow it in the order `sort` and `order` give.
+	// Works with or without `sort`. Keep the other parameters the
+	// same between pages. With `sort`, an id that names no entry is
+	// a 400.
+	Cursor *int64 `form:"cursor,omitempty" json:"cursor,omitempty"`
 
 	// Limit Maximum entries to return. Defaults to 50, capped at 500.
 	Limit *int32 `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// QueryAuditLogParamsSort defines parameters for QueryAuditLog.
+type QueryAuditLogParamsSort string
 
 // QueryAuditLogParamsOrder defines parameters for QueryAuditLog.
 type QueryAuditLogParamsOrder string
@@ -2303,9 +2343,33 @@ func NewQueryAuditLogRequest(server string, params *QueryAuditLogParams) (*http.
 
 		}
 
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Order != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "order", *params.Order, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: "int64"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
