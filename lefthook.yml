@@ -11,12 +11,12 @@ pre-commit:
   jobs:
     - name: gofmt
       glob: "*.go"
-      run: gofmt -w {staged_files}
+      run: ./scripts/hook-tool.sh go gofmt -w {staged_files}
       stage_fixed: true
 
     - name: gomod
       glob: "go.mod"
-      run: go mod edit -fmt go.mod
+      run: ./scripts/hook-tool.sh go go mod edit -fmt go.mod
       stage_fixed: true
 
     - name: prettier
@@ -43,17 +43,20 @@ pre-push:
     # Whole-tree checks that can't take a file list, so pre-commit leaves them
     # to the push (and CI): they'd read unstaged work and cost seconds a commit.
     - name: golangci-lint
-      run: golangci-lint run ./...
+      run: ./scripts/hook-tool.sh golangci-lint golangci-lint run ./...
 
     - name: actionlint
       glob: ".github/workflows/*.{yml,yaml}"
-      run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      run: ./scripts/hook-tool.sh actionlint
+
+    - name: hook-tool
+      run: ./scripts/test-hook-tool.sh && ./scripts/hook-tool.sh shellcheck scripts/hook-tool.sh scripts/test-hook-tool.sh scripts/vale.sh scripts/lint-vale.sh scripts/lint-ltex.sh
 
     - name: test
-      run: go test ./...
+      run: ./scripts/hook-tool.sh go go test ./...
 
     - name: gomod
-      run: go mod edit -fmt go.mod && git diff --exit-code go.mod
+      run: ./scripts/hook-tool.sh go go mod edit -fmt go.mod && git diff --exit-code go.mod
 
     - name: prettier
       run: bun run format:check

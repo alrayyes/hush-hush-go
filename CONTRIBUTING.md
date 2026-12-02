@@ -7,11 +7,11 @@
   Prettier, markdownlint, and the [lefthook](https://lefthook.dev) that runs
   the git hooks. There's a `package.json`, but nothing here is JavaScript; it
   exists only so those tools resolve and stay pinned.
-- **[golangci-lint](https://golangci-lint.run) v2.13.1**, which the
-  pre-push hook runs from your `PATH` while CI runs it pinned. Install
-  that version rather than whichever is current: when the two disagree, the
-  hook passes and the pipeline fails, and the reason isn't obvious from the
-  failure.
+- **Docker**, for the Go hooks and the linters. `scripts/hook-tool.sh` runs
+  `go`, [golangci-lint](https://golangci-lint.run), `actionlint` and the
+  secret scan from the images pinned in `.github/golang/Dockerfile`,
+  `.github/golangci-lint/Dockerfile` and the other stubs there, so the hook
+  and CI use the same version and no host Go install is needed.
 - **[oapi-codegen](https://github.com/oapi-codegen/oapi-codegen)** if you're
   regenerating the client locally: `go install
 github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest`.
@@ -25,9 +25,12 @@ bun install
 The `prepare` script runs `lefthook install` for you — an uninstalled hook
 silently does nothing, which is worse than not having one.
 
-`.vale.ini` pins each Vale package to a
-release URL, so bump them by hand; `scripts/lint-vale.sh` fails on an
-unpinned one.
+Vale, the grammar check, `actionlint` and the secret scan run from container
+images, so a machine needs Docker and nothing else. `scripts/vale.sh` runs the
+[`alrayyes/vale`](https://github.com/alrayyes/vale) image, which carries the
+Google and `proselint` styles, and `scripts/hook-tool.sh` runs the rest. Each image
+is pinned once, by tag and digest, in `.github/<tool>/Dockerfile`, and Dependabot
+bumps it there.
 
 This repo pulls hush-hush's OpenAPI spec in as a git submodule. Clone with
 `git clone --recurse-submodules`, or run `git submodule update --init` after
@@ -40,8 +43,8 @@ go build ./...
 go vet ./...
 go test ./...
 go generate ./...          # regenerate client.gen.go from the pinned spec
-golangci-lint run
-golangci-lint fmt          # the fixer; `run` stays the check
+./scripts/hook-tool.sh golangci-lint golangci-lint run
+./scripts/hook-tool.sh golangci-lint golangci-lint fmt   # the fixer; `run` stays the check
 
 bun run format:check       # prettier --check, add --write to fix
 bun run lint:md

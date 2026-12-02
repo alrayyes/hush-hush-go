@@ -14,9 +14,6 @@ concurrency:
   group: gitleaks-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  GITLEAKS_VERSION: v8.30.1
-
 jobs:
   secrets:
     runs-on: ubuntu-24.04
@@ -25,9 +22,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - name: Install gitleaks
-        run: go install github.com/zricethezav/gitleaks/v8@${{ env.GITLEAKS_VERSION }}
-      - run: gitleaks git --redact --no-banner --log-opts="--branches --tags" .
+      # The image .github/gitleaks pins, run by the wrapper the hooks use.
+      - run: ./scripts/hook-tool.sh gitleaks git --redact --no-banner --log-opts="--branches --tags" .
