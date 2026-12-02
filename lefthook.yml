@@ -50,7 +50,7 @@ pre-push:
       run: ./scripts/hook-tool.sh actionlint
 
     - name: hook-tool
-      run: ./scripts/test-hook-tool.sh && ./scripts/hook-tool.sh shellcheck scripts/hook-tool.sh scripts/test-hook-tool.sh scripts/vale.sh scripts/lint-vale.sh scripts/lint-ltex.sh
+      run: ./scripts/test-hook-tool.sh && ./scripts/test-spec-change.sh && ./scripts/hook-tool.sh shellcheck scripts/hook-tool.sh scripts/test-hook-tool.sh scripts/vale.sh scripts/lint-vale.sh scripts/lint-ltex.sh scripts/spec-change.sh scripts/test-spec-change.sh
 
     - name: test
       run: ./scripts/hook-tool.sh go go test ./...

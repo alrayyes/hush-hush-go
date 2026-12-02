@@ -27,6 +27,13 @@
 # comment) would otherwise still open a PR, auto-merge, and cut a release
 # nobody asked for — confirmed live on alrayyes/hush-hush-node#153.
 #
+# It also ignores info.version (scripts/spec-change.sh): every hush-hush
+# release bumps it, and a spec that differs in nothing else can't change
+# the client. That case opens no pull request at all (not even a chore: one)
+# and leaves the submodule pointer where it is. codegen-drift
+# regenerates from the pinned commit, so it stays green, and the next real
+# spec change moves the pointer and picks the new version up with it.
+#
 # No cron: Hush-Hush's release.yml fires repository_dispatch
 # (spec-updated) on every release, so a schedule fallback only added
 # noise once that path was proven working (alrayyes/Hush-Hush#224).
@@ -63,25 +70,28 @@ jobs:
         id: before
         run: |
           echo "sha=$(git -C hush-hush rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          echo "spec-blob=$(git -C hush-hush rev-parse HEAD:api/openapi.yaml)" >> "$GITHUB_OUTPUT"
 
       - name: Pull hush-hush's latest spec
         run: git submodule update --remote hush-hush
 
-      # Diffs api/openapi.yaml's own blob, not the submodule commit: the
+      # Diffs api/openapi.yaml's own content, not the submodule commit: the
       # submodule pointer moves on every hush-hush commit, most of which
       # never touch the spec, and comparing commit SHAs alone treated an
-      # unrelated main-branch change as a spec change every time.
+      # unrelated main-branch change as a spec change every time. A bump of
+      # info.version alone counts as no change (scripts/spec-change.sh), so
+      # it opens no pull request and the pointer stays at the commit the
+      # client was generated from.
       - name: Check whether the spec actually moved
         id: moved
         run: |
-          after=$(git -C hush-hush rev-parse HEAD)
-          after_spec=$(git -C hush-hush rev-parse HEAD:api/openapi.yaml)
-          if [ "$after_spec" = "${{ steps.before.outputs.spec-blob }}" ]; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
+          git -C hush-hush show "${{ steps.before.outputs.sha }}:api/openapi.yaml" > "$RUNNER_TEMP/before.yaml"
+          class=$(./scripts/spec-change.sh "$RUNNER_TEMP/before.yaml" hush-hush/api/openapi.yaml)
+          if [ "$class" = "changed" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "sha=$after" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git -C hush-hush rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::spec change is '$class': the client can't change, so no pull request"
           fi
 
       - name: Install oasdiff
@@ -92,8 +102,7 @@ jobs:
         if: steps.moved.outputs.changed == 'true'
         id: classify
         run: |
-          git -C hush-hush show "${{ steps.before.outputs.sha }}:api/openapi.yaml" > /tmp/before.yaml
-          if oasdiff breaking /tmp/before.yaml hush-hush/api/openapi.yaml --fail-on ERR > /tmp/breaking.txt 2>&1; then
+          if oasdiff breaking "$RUNNER_TEMP/before.yaml" hush-hush/api/openapi.yaml --fail-on ERR > /tmp/breaking.txt 2>&1; then
             echo "breaking=false" >> "$GITHUB_OUTPUT"
           else
             echo "breaking=true" >> "$GITHUB_OUTPUT"
