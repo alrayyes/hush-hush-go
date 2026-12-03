@@ -9,8 +9,8 @@
   exists only so those tools resolve and stay pinned.
 - **Docker**, for the Go hooks and the linters. `scripts/hook-tool.sh` runs
   `go`, [golangci-lint](https://golangci-lint.run), `actionlint` and the
-  secret scan from the images pinned in `.github/golang/Dockerfile`,
-  `.github/golangci-lint/Dockerfile` and the other stubs there, so the hook
+  secret scan from the images pinned in `docker/golang/Dockerfile`,
+  `docker/golangci-lint/Dockerfile` and the other stubs there, so the hook
   and CI use the same version and no host Go install is needed.
 - **[oapi-codegen](https://github.com/oapi-codegen/oapi-codegen)** if you're
   regenerating the client locally: `go install
@@ -29,7 +29,7 @@ Vale, the grammar check, `actionlint` and the secret scan run from container
 images, so a machine needs Docker and nothing else. `scripts/vale.sh` runs the
 [`alrayyes/vale`](https://github.com/alrayyes/vale) image, which carries the
 Google and `proselint` styles, and `scripts/hook-tool.sh` runs the rest. Each image
-is pinned once, by tag and digest, in `.github/<tool>/Dockerfile`, and Dependabot
+is pinned once, by tag and digest, in `docker/<tool>/Dockerfile`, and Dependabot
 bumps it there.
 
 This repo pulls hush-hush's OpenAPI spec in as a git submodule. Clone with
