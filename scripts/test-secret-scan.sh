@@ -25,3 +25,27 @@ if [ -z "$opts" ] || ! git -C "$repo" log --format=%s $opts | grep -qx 'from the
 	exit 1
 fi
 echo "ok: the secret scan reads a commit only HEAD reaches"
+
+# git shows no patch for a merge unless it's asked to, so a line typed while
+# resolving one would go unread.
+commit_line() {
+	echo "$1" >"$repo/f"
+	git -C "$repo" add f
+	git -C "$repo" commit -q -m "$1"
+}
+commit_line base
+git -C "$repo" branch -q other
+commit_line ours
+ours=$(git -C "$repo" rev-parse HEAD)
+git -C "$repo" checkout -q other
+commit_line theirs
+git -C "$repo" checkout -q --detach "$ours"
+git -C "$repo" merge -q other >/dev/null 2>&1 || :
+commit_line 'typed while resolving'
+
+# shellcheck disable=SC2086 # the options are several words
+if ! git -C "$repo" log -p -U0 --format= $opts | grep -qx '+typed while resolving'; then
+	echo "gitleaks.yml: --log-opts=\"$opts\" skips what a merge resolution adds" >&2
+	exit 1
+fi
+echo "ok: the secret scan reads what a merge resolution adds"
