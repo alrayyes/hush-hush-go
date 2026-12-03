@@ -42,6 +42,8 @@ commit_line theirs
 git -C "$repo" checkout -q --detach "$ours"
 git -C "$repo" merge -q other >/dev/null 2>&1 || :
 commit_line 'typed while resolving'
+# Without a second parent there was no conflict to resolve and nothing is proved.
+git -C "$repo" rev-parse -q --verify 'HEAD^2' >/dev/null
 
 # shellcheck disable=SC2086 # the options are several words
 if ! git -C "$repo" log -p -U0 --format= $opts | grep -qx '+typed while resolving'; then
