@@ -5,6 +5,10 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
+# A hook run from a linked worktree exports GIT_DIR, and git obeys it over the
+# directory it is told to work in.
+for var in $(git rev-parse --local-env-vars); do unset "$var"; done
+
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -44,6 +48,13 @@ only pass "a long body line from Dependabot" "$bot" "ci: bump a thing" "$long"
 only fail "a long body line from anyone else" "$person" "ci: bump a thing" "$long"
 only pass "a good commit from anyone else" "$person" "ci: bump a thing" "Short."
 only fail "a bad subject from Dependabot" "$bot" "Bumped a thing" "Short."
+
+# Only where a repository relaxes the rules for Dependabot's titles.
+if [ -f .commitlintrc.dependabot.json ]; then
+	subject="ci: bump a dependency in a directory whose name alone is long enough to take this line past the limit of 100"
+	only pass "a long subject from Dependabot" "$bot" "$subject" "Short."
+	only fail "a long subject from anyone else" "$person" "$subject" "Short."
+fi
 
 git reset -q --hard "$base"
 commit "$bot" "ci: bump a thing" "$long" >/dev/null
