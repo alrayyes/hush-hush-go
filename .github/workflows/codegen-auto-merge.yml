@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 5
     steps:
       # RELEASE_TOKEN, not the default GITHUB_TOKEN: same anti-recursion-
-      # guard gap release-auto-merge.yml documents -- a GITHUB_TOKEN merge
+      # guard gap as release-please's pull requests have: a GITHUB_TOKEN merge
       # produces a commit GitHub won't re-trigger workflows on, which
       # would leave this repo's own release.yml never firing after an
       # auto-merged regeneration lands on main.
