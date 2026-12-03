@@ -636,9 +636,9 @@ type RegistrationFinishRequest struct {
 	Nickname *string `json:"nickname,omitempty"`
 
 	// PublicKey The escrowed writer identity's age recipient string, sent
-	// only on the account's first-ever registration - a repeat
-	// registration resending this is a no-op against the identity
-	// already recorded, never an overwrite.
+	// only on the account's first-ever registration. Resending the
+	// recorded one changes nothing; sending another refuses the
+	// registration with a 409, never an overwrite.
 	PublicKey *string `json:"public_key,omitempty"`
 
 	// RecoveryWrappedIdentity The escrowed writer identity's private key, wrapped
@@ -4769,6 +4769,7 @@ type FinishRegistrationResponse struct {
 	JSON201      *Credential
 	JSON400      *BadRequest
 	JSON401      *Unauthorized
+	JSON409      *Error
 	JSON413      *PayloadTooLarge
 }
 
@@ -6439,6 +6440,13 @@ func ParseFinishRegistrationResponse(rsp *http.Response) (*FinishRegistrationRes
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
 		var dest PayloadTooLarge
