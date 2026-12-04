@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/alrayyes/hush-hush-go/v4/internal/genclient"
+	"github.com/alrayyes/hush-hush-go/v5/internal/genclient"
 )
 
 // CreateConsumerToken issues a new read token scoped to req.Consumer. The

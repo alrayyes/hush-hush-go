@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	hushhush "github.com/alrayyes/hush-hush-go/v4"
+	hushhush "github.com/alrayyes/hush-hush-go/v5"
 )
 
 func TestClient_CreateConsumerToken(t *testing.T) {

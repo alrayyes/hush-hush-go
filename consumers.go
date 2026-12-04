@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/alrayyes/hush-hush-go/v4/internal/genclient"
+	"github.com/alrayyes/hush-hush-go/v5/internal/genclient"
 )
 
 // ConsumerFilter narrows a ListConsumers call. The zero value (every field
