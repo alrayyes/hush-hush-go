@@ -12,7 +12,7 @@ generated from its OpenAPI spec and kept in sync with it automatically.
 ## Install
 
 ```sh
-go get github.com/alrayyes/hush-hush-go/v4
+go get github.com/alrayyes/hush-hush-go/v5
 ```
 
 Requires Go 1.26 or newer.
@@ -27,7 +27,7 @@ import (
 	"fmt"
 	"log"
 
-	hushhush "github.com/alrayyes/hush-hush-go/v4"
+	hushhush "github.com/alrayyes/hush-hush-go/v5"
 )
 
 func main() {
