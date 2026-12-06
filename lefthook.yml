@@ -19,9 +19,9 @@ pre-commit:
       run: ./scripts/hook-tool.sh go go mod edit -fmt go.mod
       stage_fixed: true
 
-    - name: prettier
+    - name: biome
       glob: "*.{md,yml,yaml}"
-      run: bunx prettier --write {staged_files}
+      run: bunx biome format --write {staged_files}
       stage_fixed: true
 
     - name: markdownlint
@@ -58,7 +58,7 @@ pre-push:
     - name: gomod
       run: ./scripts/hook-tool.sh go go mod edit -fmt go.mod && git diff --exit-code go.mod
 
-    - name: prettier
+    - name: biome
       run: bun run format:check
 
     - name: markdownlint

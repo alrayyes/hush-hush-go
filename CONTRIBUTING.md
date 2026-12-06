@@ -4,7 +4,7 @@
 
 - **Go 1.26 or newer.**
 - **[bun](https://bun.sh)** for the tooling that isn't Go — commitlint,
-  Prettier, markdownlint, and the [lefthook](https://lefthook.dev) that runs
+  Biome, markdownlint, and the [lefthook](https://lefthook.dev) that runs
   the git hooks. There's a `package.json`, but nothing here is JavaScript; it
   exists only so those tools resolve and stay pinned.
 - **Docker**, for the Go hooks and the linters. `scripts/hook-tool.sh` runs
@@ -46,7 +46,7 @@ go generate ./...          # regenerate client.gen.go from the pinned spec
 ./scripts/hook-tool.sh golangci-lint golangci-lint run
 ./scripts/hook-tool.sh golangci-lint golangci-lint fmt   # the fixer; `run` stays the check
 
-bun run format:check       # prettier --check, add --write to fix
+bun run format:check       # biome format, add --write to fix
 bun run lint:md
 ```
 

@@ -228,7 +228,7 @@ jobs:
       - name: bun.lock stays at lockfileVersion 1 (Dependabot can't parse 2 - see #47)
         run: |
           grep -q '"lockfileVersion": 1,' bun.lock
-      - name: prettier --check
+      - name: biome format
         run: bun run format:check
       - name: markdownlint
         run: bun run lint:md
