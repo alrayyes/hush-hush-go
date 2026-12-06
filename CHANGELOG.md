@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.0.1](https://github.com/alrayyes/hush-hush-go/compare/v5.0.0...v5.0.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ci:** name the Pages artifact per attempt so a re-run can deploy ([#359](https://github.com/alrayyes/hush-hush-go/issues/359)) ([b80246b](https://github.com/alrayyes/hush-hush-go/commit/b80246b0d1344d3eb035bb8aa5a497b93e834a82))
+
 ## [5.0.0](https://github.com/alrayyes/hush-hush-go/compare/v4.7.15...v5.0.0) (2026-12-04)
 
 
