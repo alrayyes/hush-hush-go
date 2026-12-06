@@ -342,6 +342,8 @@ jobs:
   assemble-reports:
     needs: [test]
     runs-on: ubuntu-24.04
+    outputs:
+      pages-artifact: ${{ steps.pages-artifact.outputs.name }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -356,10 +358,17 @@ jobs:
           cp _go-reports/coverage.html _site/reports/coverage/index.html
           cp _go-reports/coverage.xml _go-reports/coverage.out _site/reports/coverage/
           cp scripts/reports-index.html _site/reports/index.html
+      # Passed on as an output, so rerunning only the deploy still asks for the
+      # artifact that was uploaded.
+      - id: pages-artifact
+        run: echo "name=github-pages-${{ github.run_attempt }}" >> "$GITHUB_OUTPUT"
       - name: Upload the site for Pages
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          # Named per attempt: a rerun keeps the earlier attempt's artifact, and
+          # deploy-pages fails when two share a name.
+          name: ${{ steps.pages-artifact.outputs.name }}
           path: _site
 
   # Deploys the assembled site to GitHub Pages, on a push to main only. A
@@ -402,6 +411,8 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.assemble-reports.outputs.pages-artifact }}
       - name: Check the published coverage report is live
         # The deploy succeeds whether or not the URL answers, so fetch the
         # real file. The retries cover the CDN catching up.
