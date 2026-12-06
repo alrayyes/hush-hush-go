@@ -1,0 +1,51 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "files": {
+    "ignoreUnknown": true,
+    "includes": [
+      "**/*.md",
+      "**/*.yml",
+      "**/*.yaml",
+      "!node_modules",
+      "!.bun-cache",
+      "!bun.lock",
+      "!go.sum",
+      "!hush-hush",
+      "!openspec/proposal.md",
+      "!openspec/design.md",
+      "!openspec/tasks.md",
+      "!openspec/specs",
+      "!CHANGELOG.md",
+      "!.claude",
+      "!CHANGELOG.md"
+    ]
+  },
+  "formatter": {
+    "enabled": true,
+    "useEditorconfig": true
+  },
+  "linter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    },
+    "formatter": {
+      "enabled": true
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": true
+    }
+  }
+}
