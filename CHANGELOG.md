@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.3](https://github.com/alrayyes/hush-hush-go/compare/v5.1.2...v5.1.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* regenerate client from updated hush-hush spec ([#372](https://github.com/alrayyes/hush-hush-go/issues/372)) ([0c79ba4](https://github.com/alrayyes/hush-hush-go/commit/0c79ba4144abef47a014c208c8f81de1605b40ab))
+
 ## [5.1.2](https://github.com/alrayyes/hush-hush-go/compare/v5.1.1...v5.1.2) (2026-12-12)
 
 
