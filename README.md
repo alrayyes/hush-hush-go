@@ -73,6 +73,10 @@ func main() {
 The API key is only required for write operations (create/update/patch/delete);
 reads (get, used-by, audit-log query) work without one. `caller`, the last
 argument to most methods, is optional — pass `""` to leave it unset.
+
+`AuditLogFilter.Sort` and `Order` reorder the audit log (page a sorted query
+with `Cursor`), and `AuditLogFilterOptions` lists the actors, callers and
+object IDs it holds.
 A name can hold a different value per consumer, each under its own UUID
 (`ObjectMetadata.Id`). `GetObject`, `UpdateObject`, `PatchObject`,
 `DeleteObject` and `GetObjectUsedBy` take `hushhush.WithVariantID(id)` to
