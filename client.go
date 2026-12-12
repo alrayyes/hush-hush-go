@@ -326,6 +326,10 @@ func (c *Client) GetObjectUsedBy(ctx context.Context, id string, opts ...ObjectO
 // ListObjectsFilter narrows a ListObjectsFiltered call. The zero value asks
 // for every object, the same as ListObjects with an empty usedBy.
 type ListObjectsFilter struct {
+	// Slug restricts to the objects with exactly this slug, every variant of
+	// it. "" means no filter. A server before v4.1.0 ignores it and returns
+	// everything.
+	Slug string
 	// UsedBy restricts to objects whose recorded used_by lineage includes
 	// this consumer. "" means no filter.
 	UsedBy string
@@ -352,13 +356,16 @@ func (c *Client) ListObjects(ctx context.Context, usedBy string) ([]ObjectMetada
 }
 
 // ListObjectsFiltered is ListObjects with the full set of GET /objects
-// filters: used_by and tag. It requires a credential for the same reason.
+// filters: slug, used_by and tag. It requires a credential for the same reason.
 // Tags are sent as a repeated query parameter and an object must carry every
 // one, so listing by [prod] returns the prod objects and listing by
 // [prod, ci] only those carrying both.
 func (c *Client) ListObjectsFiltered(ctx context.Context, filter ListObjectsFilter) ([]ObjectMetadata, error) {
 	return readAllPages(ctx, func(ctx context.Context, limit, offset int32) (page[ObjectMetadata], error) {
 		params := &genclient.ListObjectsParams{Limit: &limit, Offset: &offset}
+		if filter.Slug != "" {
+			params.Slug = &filter.Slug
+		}
 		if filter.UsedBy != "" {
 			params.UsedBy = &filter.UsedBy
 		}
