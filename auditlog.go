@@ -41,8 +41,8 @@ type AuditLogFilter struct {
 }
 
 // QueryAuditLog returns one page of the audit log entries matching
-// filter, oldest first unless Sort or Order say otherwise, exactly as hush-hush returns them. No credential
-// is required.
+// filter, oldest first unless Sort or Order say otherwise, exactly as hush-hush returns them. It needs a
+// write token (WithAPIKey).
 func (c *Client) QueryAuditLog(ctx context.Context, filter AuditLogFilter) ([]AuditLogEntry, error) {
 	params := &genclient.QueryAuditLogParams{
 		ObjectId: filter.ObjectID,
@@ -68,7 +68,8 @@ func (c *Client) QueryAuditLog(ctx context.Context, filter AuditLogFilter) ([]Au
 }
 
 // AuditLogFilterOptions returns every object id, caller and actor the audit
-// log holds, so QueryAuditLog can be filtered by a value that exists.
+// log holds, so QueryAuditLog can be filtered by a value that exists. It needs a
+// write token (WithAPIKey).
 func (c *Client) AuditLogFilterOptions(ctx context.Context) (*AuditLogFilterOptions, error) {
 	resp, err := c.api.QueryAuditLogFilterOptionsWithResponse(ctx, c.authEditor)
 	if err != nil {

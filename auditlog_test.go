@@ -189,3 +189,27 @@ func TestClient_AuditLogFilterOptions(t *testing.T) {
 		t.Errorf("err = %v, want an APIError", err)
 	}
 }
+
+func TestQueryAuditLogSendsTheAPIKey(t *testing.T) {
+	var got string
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer srv.Close()
+
+	client, err := hushhush.NewClient(srv.URL, hushhush.WithAPIKey("a-token"))
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	if _, err := client.QueryAuditLog(context.Background(), hushhush.AuditLogFilter{}); err != nil {
+		t.Fatalf("QueryAuditLog: %v", err)
+	}
+
+	if got != "Bearer a-token" {
+		t.Errorf("Authorization = %q, want the API key", got)
+	}
+}
