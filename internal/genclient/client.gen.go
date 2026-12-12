@@ -195,10 +195,9 @@ type AuditLogEntry struct {
 
 	// Ip The request's source IP. Unlike caller, this is never
 	// self-reported - it's the one piece of the request nobody gets
-	// to lie about via a header. Currently the immediate TCP peer's
-	// address; this service isn't deployed behind a reverse proxy or
-	// load balancer, so X-Forwarded-For (or similar) support isn't
-	// implemented yet.
+	// to lie about via a header. It is the immediate TCP peer's
+	// address, so behind a reverse proxy or load balancer it is the
+	// proxy's: X-Forwarded-For (or similar) isn't read.
 	Ip string `json:"ip"`
 
 	// ObjectId A caller-chosen, unique identifier for an object - what every
