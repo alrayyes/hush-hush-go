@@ -10,10 +10,11 @@ import (
 
 // AuditLogFilter narrows a QueryAuditLog call. Filters combine with AND
 // when more than one is set. QueryAuditLog returns one page of the
-// matching result set, oldest first — set Limit to the page size (server
-// default 50, max 500) and, to fetch the next page, After to the
-// previous page's last returned entry's own Id; a short page (fewer than
-// Limit entries) means nothing is left.
+// matching result set, oldest first unless Sort or Order says otherwise.
+// Set Limit to the page size (server default 50, max 500). To fetch the
+// next page, set After to the previous page's last Id in the default order,
+// or Cursor to it when Sort or Order is set. A short page (fewer than Limit
+// entries) means nothing is left.
 type AuditLogFilter struct {
 	ObjectID *string
 	Caller   *string
@@ -27,10 +28,20 @@ type AuditLogFilter struct {
 	After *int64
 	// Limit caps how many entries a single call returns.
 	Limit *int32
+	// Before restricts to entries recorded before this entry id.
+	Before *int64
+	// Sort orders the whole log by a column instead of by entry id. Page a
+	// sorted query with Cursor, not After or Before.
+	Sort *AuditSort
+	// Order is the sort direction; the server default is ascending.
+	Order *AuditOrder
+	// Cursor is the last entry id of the page you have: the call returns the
+	// entries that follow it in the order Sort and Order give.
+	Cursor *int64
 }
 
 // QueryAuditLog returns one page of the audit log entries matching
-// filter, oldest first, exactly as hush-hush returns them. No credential
+// filter, oldest first unless Sort or Order say otherwise, exactly as hush-hush returns them. No credential
 // is required.
 func (c *Client) QueryAuditLog(ctx context.Context, filter AuditLogFilter) ([]AuditLogEntry, error) {
 	params := &genclient.QueryAuditLogParams{
@@ -41,6 +52,10 @@ func (c *Client) QueryAuditLog(ctx context.Context, filter AuditLogFilter) ([]Au
 		To:       filter.To,
 		After:    filter.After,
 		Limit:    filter.Limit,
+		Before:   filter.Before,
+		Sort:     filter.Sort,
+		Order:    filter.Order,
+		Cursor:   filter.Cursor,
 	}
 	resp, err := c.api.QueryAuditLogWithResponse(ctx, params, c.authEditor)
 	if err != nil {
@@ -50,4 +65,17 @@ func (c *Client) QueryAuditLog(ctx context.Context, filter AuditLogFilter) ([]Au
 		return nil, newAPIError(resp.StatusCode(), resp.HTTPResponse.Header, resp.Body)
 	}
 	return *resp.JSON200, nil
+}
+
+// AuditLogFilterOptions returns every object id, caller and actor the audit
+// log holds, so QueryAuditLog can be filtered by a value that exists.
+func (c *Client) AuditLogFilterOptions(ctx context.Context) (*AuditLogFilterOptions, error) {
+	resp, err := c.api.QueryAuditLogFilterOptionsWithResponse(ctx, c.authEditor)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode() != http.StatusOK || resp.JSON200 == nil {
+		return nil, newAPIError(resp.StatusCode(), resp.HTTPResponse.Header, resp.Body)
+	}
+	return resp.JSON200, nil
 }

@@ -58,6 +58,15 @@ type (
 	// AuditLogEntryActorType is an AuditLogEntry's verified actor kind —
 	// see the ActorType* constants below.
 	AuditLogEntryActorType = genclient.AuditLogEntryActorType
+	// AuditSort is the column QueryAuditLog orders by — see the AuditSort*
+	// constants below.
+	AuditSort = genclient.QueryAuditLogParamsSort
+	// AuditOrder is QueryAuditLog's sort direction.
+	AuditOrder = genclient.QueryAuditLogParamsOrder
+	// AuditLogFilterOptions is returned by Client.AuditLogFilterOptions.
+	AuditLogFilterOptions = genclient.AuditLogFilterOptions
+	// AuditActorOption is one selectable actor in AuditLogFilterOptions.
+	AuditActorOption = genclient.AuditActorOption
 	// Error is hush-hush's JSON error body shape, also embedded in APIError.
 	Error = genclient.Error
 )
@@ -74,4 +83,17 @@ const (
 const (
 	ActorTypeSession = genclient.Session
 	ActorTypeToken   = genclient.Token
+)
+
+// Audit log sort columns, for AuditLogFilter.Sort.
+const (
+	AuditSortObjectID = genclient.QueryAuditLogParamsSortObjectId
+	AuditSortAction   = genclient.QueryAuditLogParamsSortAction
+	AuditSortActor    = genclient.QueryAuditLogParamsSortActor
+)
+
+// Audit log sort directions, for AuditLogFilter.Order.
+const (
+	AuditOrderAsc  = genclient.Asc
+	AuditOrderDesc = genclient.Desc
 )

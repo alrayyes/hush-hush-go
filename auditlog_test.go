@@ -3,6 +3,7 @@ package hushhush_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -111,5 +112,80 @@ func TestClient_QueryAuditLog_SinglePagePerCall(t *testing.T) {
 	}
 	if len(entries) != 250 {
 		t.Errorf("len(entries) = %d, want 250 returned in a single call", len(entries))
+	}
+}
+
+func TestClient_QueryAuditLog_SortFilters(t *testing.T) {
+	var gotQuery string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer srv.Close()
+
+	client, err := hushhush.NewClient(srv.URL)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	sort, order := hushhush.AuditSortActor, hushhush.AuditOrderDesc
+	before, cursor := int64(9), int64(4)
+	if _, err := client.QueryAuditLog(context.Background(), hushhush.AuditLogFilter{
+		Sort: &sort, Order: &order, Before: &before, Cursor: &cursor,
+	}); err != nil {
+		t.Fatalf("QueryAuditLog: %v", err)
+	}
+	if want := "before=9&sort=actor&order=desc&cursor=4"; gotQuery != want {
+		t.Errorf("query = %q, want %q", gotQuery, want)
+	}
+}
+
+func TestClient_QueryAuditLog_Refused(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer srv.Close()
+
+	client, err := hushhush.NewClient(srv.URL)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	var apiErr *hushhush.APIError
+	if _, err := client.QueryAuditLog(context.Background(), hushhush.AuditLogFilter{}); !errors.As(err, &apiErr) {
+		t.Errorf("err = %v, want an APIError", err)
+	}
+}
+
+func TestClient_AuditLogFilterOptions(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/audit-log/filter-options" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"actors":[{"label":"admin","value":"a1"}],"callers":["ci"],"object_ids":["db"]}`))
+	}))
+	defer srv.Close()
+
+	client, err := hushhush.NewClient(srv.URL)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	got, err := client.AuditLogFilterOptions(context.Background())
+	if err != nil {
+		t.Fatalf("AuditLogFilterOptions: %v", err)
+	}
+	if len(got.Actors) != 1 || got.Actors[0].Value != "a1" || len(got.Callers) != 1 {
+		t.Errorf("options = %+v", got)
+	}
+
+	broken, err := hushhush.NewClient(srv.URL + "/nope")
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	var apiErr *hushhush.APIError
+	if _, err := broken.AuditLogFilterOptions(context.Background()); !errors.As(err, &apiErr) {
+		t.Errorf("err = %v, want an APIError", err)
 	}
 }
