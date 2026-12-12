@@ -10,10 +10,11 @@ import (
 
 // AuditLogFilter narrows a QueryAuditLog call. Filters combine with AND
 // when more than one is set. QueryAuditLog returns one page of the
-// matching result set, oldest first — set Limit to the page size (server
-// default 50, max 500) and, to fetch the next page, After to the
-// previous page's last returned entry's own Id; a short page (fewer than
-// Limit entries) means nothing is left.
+// matching result set, oldest first unless Sort or Order says otherwise.
+// Set Limit to the page size (server default 50, max 500). To fetch the
+// next page, set After to the previous page's last Id in the default order,
+// or Cursor to it when Sort or Order is set. A short page (fewer than Limit
+// entries) means nothing is left.
 type AuditLogFilter struct {
 	ObjectID *string
 	Caller   *string

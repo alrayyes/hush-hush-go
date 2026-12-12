@@ -141,6 +141,22 @@ func TestClient_QueryAuditLog_SortFilters(t *testing.T) {
 	}
 }
 
+func TestClient_QueryAuditLog_Refused(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer srv.Close()
+
+	client, err := hushhush.NewClient(srv.URL)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	var apiErr *hushhush.APIError
+	if _, err := client.QueryAuditLog(context.Background(), hushhush.AuditLogFilter{}); !errors.As(err, &apiErr) {
+		t.Errorf("err = %v, want an APIError", err)
+	}
+}
+
 func TestClient_AuditLogFilterOptions(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/audit-log/filter-options" {
