@@ -4553,6 +4553,7 @@ type QueryAuditLogResponse struct {
 	HTTPResponse *http.Response
 	JSON200      *[]AuditLogEntry
 	JSON400      *BadRequest
+	JSON401      *Unauthorized
 	JSON422      *UnprocessableEntity
 }
 
@@ -4584,6 +4585,7 @@ type QueryAuditLogFilterOptionsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *AuditLogFilterOptions
+	JSON401      *Unauthorized
 }
 
 // Status returns HTTPResponse.Status
@@ -6187,6 +6189,13 @@ func ParseQueryAuditLogResponse(rsp *http.Response) (*QueryAuditLogResponse, err
 		}
 		response.JSON400 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest UnprocessableEntity
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -6219,6 +6228,13 @@ func ParseQueryAuditLogFilterOptionsResponse(rsp *http.Response) (*QueryAuditLog
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	}
 
