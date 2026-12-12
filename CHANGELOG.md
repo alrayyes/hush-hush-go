@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.0](https://github.com/alrayyes/hush-hush-go/compare/v5.0.1...v5.1.0) (2026-12-12)
+
+
+### Features
+
+* wrap audit log sorting and filter options ([#363](https://github.com/alrayyes/hush-hush-go/issues/363)) ([f0c142e](https://github.com/alrayyes/hush-hush-go/commit/f0c142eddd37839087e8ead869910faa3df3672a))
+
 ## [5.0.1](https://github.com/alrayyes/hush-hush-go/compare/v5.0.0...v5.0.1) (2026-12-06)
 
 
