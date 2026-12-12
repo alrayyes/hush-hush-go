@@ -277,6 +277,8 @@ func TestClient_ListObjectsFiltered_TagFilter(t *testing.T) {
 		{"one tag", hushhush.ListObjectsFilter{Tags: []string{"prod"}}, url.Values{"tag": {"prod"}}},
 		{"every tag must match, sent as a repeated parameter", hushhush.ListObjectsFilter{Tags: []string{"prod", "ci"}}, url.Values{"tag": {"prod", "ci"}}},
 		{"alongside used_by", hushhush.ListObjectsFilter{UsedBy: "homelab/vps", Tags: []string{"prod"}}, url.Values{"tag": {"prod"}, "used_by": {"homelab/vps"}}},
+		{"one slug, every variant of it", hushhush.ListObjectsFilter{Slug: "obj-1"}, url.Values{"slug": {"obj-1"}}},
+		{"slug alongside used_by", hushhush.ListObjectsFilter{Slug: "obj-1", UsedBy: "homelab/vps"}, url.Values{"slug": {"obj-1"}, "used_by": {"homelab/vps"}}},
 		{"empty filter sends no filter", hushhush.ListObjectsFilter{}, url.Values{}},
 	}
 	for _, tt := range tests {

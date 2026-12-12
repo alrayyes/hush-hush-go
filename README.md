@@ -93,15 +93,16 @@ requires a credential, the same as `ListObjects` — listing needs no ID the
 caller already holds. Both list calls read the server a page of 500 at a time
 and return the whole list, so nothing is cut off however many objects there are.
 `ListObjects` narrows by consumer; `ListObjectsFiltered` takes a
-`ListObjectsFilter` to narrow by tag too, where an object must carry every tag
-listed. `GetOwnerIdentity` returns the owner's escrowed public key, which a
-client adds as a recipient before sealing to honor `keep_readable_copy`; it
-works with an API key and needs hush-hush v2.54.0 or later. `PatchObject` needs
-v3.10.0 or later. Consumer read tokens
-(`CreateConsumerToken`, `ListConsumerTokens`, `RotateConsumerToken`,
-`RevokeConsumerToken`, `PurgeConsumerToken`) always require a credential too,
-the same as the consumer directory — this client's own bearer credential may
-mint, list, rotate, revoke, or purge one, not only an administrator session. See
+`ListObjectsFilter` to narrow by slug (an older server than v4.1.0 ignores it)
+or tag too, where an object must carry every tag listed. `GetOwnerIdentity`
+returns the owner's escrowed public key, which a client adds as a recipient
+before sealing to honor `keep_readable_copy`; it works with an API key and
+needs hush-hush v2.54.0 or later. `PatchObject` needs v3.10.0 or later.
+Consumer read tokens (`CreateConsumerToken`, `ListConsumerTokens`,
+`RotateConsumerToken`, `RevokeConsumerToken`, `PurgeConsumerToken`) always
+require a credential too, the same as the consumer directory — this client's
+own bearer credential may mint, list, rotate, revoke, or purge one, not only an
+administrator session. See
 [GoDoc](https://pkg.go.dev/github.com/alrayyes/hush-hush-go) for the full API
 surface.
 
