@@ -38,13 +38,15 @@ func TestPact_GetObject(t *testing.T) {
 		AddInteraction().
 		Given("an object exists with id my-object").
 		UponReceiving("a request to get an object").
-		WithRequest("GET", "/objects/my-object").
+		WithRequest("GET", "/objects/my-object", func(b *consumer.V2RequestBuilder) {
+			b.Header("Authorization", matchers.Like("Bearer a-token"))
+		}).
 		WillRespondWith(200, func(b *consumer.V2ResponseBuilder) {
 			b.Header("Content-Type", matchers.String("application/octet-stream"))
 			b.BinaryBody([]byte("sealed-bytes"))
 		}).
 		ExecuteTest(t, func(cfg consumer.MockServerConfig) error {
-			client, err := hushhush.NewClient(fmt.Sprintf("http://%s:%d", cfg.Host, cfg.Port))
+			client, err := hushhush.NewClient(fmt.Sprintf("http://%s:%d", cfg.Host, cfg.Port), hushhush.WithAPIKey("a-token"))
 			if err != nil {
 				return err
 			}
