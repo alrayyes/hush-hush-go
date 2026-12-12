@@ -33,8 +33,8 @@ type config struct {
 	maxRetries int
 }
 
-// WithAPIKey sets the bearer credential used on write operations
-// (create/update/delete). If not set, NewClient falls back to the
+// WithAPIKey sets the bearer credential. Writes, get and the audit log need
+// it. If not set, NewClient falls back to the
 // HUSH_HUSH_API_KEY environment variable.
 func WithAPIKey(key string) Option {
 	return func(c *config) { c.apiKey = key }
@@ -216,7 +216,8 @@ func (c *Client) CreateObject(ctx context.Context, req CreateObjectRequest, call
 }
 
 // GetObject fetches an object's sealed ciphertext exactly as stored — this
-// SDK never decrypts it, the same as the server. No credential is required.
+// SDK never decrypts it, the same as the server. A write token, or a consumer read token
+// for a consumer in the object's used_by, is required.
 func (c *Client) GetObject(ctx context.Context, id string, caller string, opts ...ObjectOption) ([]byte, error) {
 	sel, err := variantParams(opts)
 	if err != nil {
