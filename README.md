@@ -48,16 +48,16 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// Get needs no credential — hush-hush's confidentiality boundary is
-	// "who holds a matching private key," not who's calling this endpoint.
+	// Get needs a credential too: the API key, or a consumer read token for
+	// a consumer in the object's used_by. Only the private key decrypts it.
 	value, err := client.GetObject(ctx, "my-first-secret", "my-program")
 	if err != nil {
 		log.Fatal(err)
 	}
 	fmt.Printf("got %d bytes of sealed ciphertext\n", len(value))
 
-	// The audit log records every read and write; querying it needs no
-	// credential either. QueryAuditLog returns one page at a time (default
+	// The audit log records every read and write; querying it needs the API
+	// key, like a write does. QueryAuditLog returns one page at a time (default
 	// 50 entries, capped at 500) — set AuditLogFilter.Limit for the page
 	// size and After to the previous page's last entry's Id to fetch more.
 	entries, err := client.QueryAuditLog(ctx, hushhush.AuditLogFilter{})
@@ -70,8 +70,9 @@ func main() {
 }
 ```
 
-The API key is only required for write operations (create/update/patch/delete);
-reads (get, used-by, audit-log query) work without one. `caller`, the last
+The API key is required for write operations (create/update/patch/delete), get
+and reading the audit log; used-by works without one. A consumer read token
+also works for get. `caller`, the last
 argument to most methods, is optional — pass `""` to leave it unset.
 
 `AuditLogFilter.Sort` and `Order` reorder the audit log (page a sorted query
