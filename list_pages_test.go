@@ -172,7 +172,7 @@ func TestClient_ListObjects_StopsWhenTheContextIsCancelled(t *testing.T) {
 func TestClient_ListObjectsFiltered_SendsTheFiltersOnEveryPage(t *testing.T) {
 	ps := newPagingServer(t, "/objects", 700, true, objectRow)
 
-	_, err := newListClient(t, ps.URL).ListObjectsFiltered(context.Background(), hushhush.ListObjectsFilter{UsedBy: "homelab", Tags: []string{"prod"}})
+	_, err := newListClient(t, ps.URL).ListObjectsFiltered(context.Background(), hushhush.ListObjectsFilter{Slug: "obj-1", UsedBy: "homelab", Tags: []string{"prod"}})
 	if err != nil {
 		t.Fatalf("ListObjectsFiltered: %v", err)
 	}
@@ -183,7 +183,7 @@ func TestClient_ListObjectsFiltered_SendsTheFiltersOnEveryPage(t *testing.T) {
 	}
 
 	for _, q := range reqs {
-		if !contains(q, "used_by=homelab") || !contains(q, "tag=prod") {
+		if !contains(q, "slug=obj-1") || !contains(q, "used_by=homelab") || !contains(q, "tag=prod") {
 			t.Errorf("query %q lost a filter", q)
 		}
 	}
