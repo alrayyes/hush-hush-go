@@ -1163,6 +1163,10 @@ type McpJSONBody = map[string]interface{}
 
 // ListObjectsParams defines parameters for ListObjects.
 type ListObjectsParams struct {
+	// Slug Restrict to the objects with exactly this slug. A name can hold
+	// several variants, and every one of them is returned.
+	Slug *ObjectSlug `form:"slug,omitempty" json:"slug,omitempty"`
+
 	// UsedBy Restrict to objects whose recorded used_by lineage includes this consumer.
 	UsedBy *string `form:"used_by,omitempty" json:"used_by,omitempty"`
 
@@ -3456,6 +3460,18 @@ func NewListObjectsRequest(server string, params *ListObjectsParams) (*http.Requ
 		// styled parameters, preserving literal commas as delimiters
 		// per the OpenAPI spec (e.g. "color=blue,black,brown").
 		var rawQueryFragments []string
+
+		if params.Slug != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "slug", *params.Slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
 
 		if params.UsedBy != nil {
 
