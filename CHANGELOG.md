@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.0](https://github.com/alrayyes/hush-hush-go/compare/v5.1.5...v5.2.0) (2026-12-12)
+
+
+### Features
+
+* filter ListObjectsFiltered by slug ([#381](https://github.com/alrayyes/hush-hush-go/issues/381)) ([f97b9a5](https://github.com/alrayyes/hush-hush-go/commit/f97b9a5228dea48de25d4185f17b57ae461e9225))
+
 ## [5.1.5](https://github.com/alrayyes/hush-hush-go/compare/v5.1.4...v5.1.5) (2026-12-12)
 
 
