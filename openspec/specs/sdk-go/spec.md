@@ -26,9 +26,9 @@ The SDK SHALL expose typed methods for creating, retrieving, updating, and delet
 - **WHEN** a caller invokes the get method for an existing object
 - **THEN** the SDK returns the object's ciphertext exactly as the server sent it (`application/octet-stream`), not a JSON-decoded value
 
-#### Scenario: Unauthenticated read succeeds without a credential
-- **WHEN** a caller invokes the used-by method on a client constructed without a credential
-- **THEN** the call succeeds
+#### Scenario: Used-by carries the credential
+- **WHEN** a caller with an API key invokes the used-by method
+- **THEN** the SDK sends it as a bearer token, and the server answers 401 when none is set
 
 #### Scenario: Get and audit log query need a credential
 - **WHEN** a caller invokes the get or audit-log query method on a client constructed without a credential

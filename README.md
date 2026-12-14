@@ -71,9 +71,9 @@ func main() {
 ```
 
 The API key is required for write operations (create/update/patch/delete), get,
-used-by and reading the audit log. A consumer read token also works for get.
-`caller`, the last argument to most methods, is optional — pass `""` to
-leave it unset.
+used-by and reading the audit log. A consumer read token also works for get
+and used-by. `caller`, the last argument to most methods, is optional — pass
+`""` to leave it unset.
 
 `AuditLogFilter.Sort` and `Order` reorder the audit log (page a sorted query
 with `Cursor`), and `AuditLogFilterOptions` lists the actors, callers and

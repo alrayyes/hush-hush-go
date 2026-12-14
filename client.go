@@ -307,7 +307,7 @@ func (c *Client) DeleteObject(ctx context.Context, id string, caller string, opt
 }
 
 // GetObjectUsedBy returns the recorded list of consumers for an object. It
-// needs the API key, as get does.
+// needs an API key or a consumer read token, as get does.
 func (c *Client) GetObjectUsedBy(ctx context.Context, id string, opts ...ObjectOption) (*UsedBy, error) {
 	sel, err := variantParams(opts)
 	if err != nil {
