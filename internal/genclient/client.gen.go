@@ -5523,6 +5523,7 @@ type GetObjectUsedByResponse struct {
 	HTTPResponse *http.Response
 	JSON200      *UsedBy
 	JSON400      *BadRequest
+	JSON401      *Unauthorized
 	JSON404      *NotFound
 	JSON409      *VariantConflict
 	JSON422      *UnprocessableEntity
@@ -7555,6 +7556,13 @@ func ParseGetObjectUsedByResponse(rsp *http.Response) (*GetObjectUsedByResponse,
 			return nil, err
 		}
 		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest NotFound
