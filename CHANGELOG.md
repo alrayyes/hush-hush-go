@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.2.1](https://github.com/alrayyes/hush-hush-go/compare/v5.2.0...v5.2.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump github.com/oapi-codegen/runtime ([#385](https://github.com/alrayyes/hush-hush-go/issues/385)) ([520f9bd](https://github.com/alrayyes/hush-hush-go/commit/520f9bd2ae444661c7857000a6a91342d5a3981a))
+* regenerate client from updated hush-hush spec ([#386](https://github.com/alrayyes/hush-hush-go/issues/386)) ([35e5df1](https://github.com/alrayyes/hush-hush-go/commit/35e5df16db633eab70f2898fccdf53dbe9115afc))
+
 ## [5.2.0](https://github.com/alrayyes/hush-hush-go/compare/v5.1.5...v5.2.0) (2026-12-12)
 
 
