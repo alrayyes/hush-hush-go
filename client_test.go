@@ -660,3 +660,24 @@ func TestClient_PatchObject_SendsAnEmptyDescriptionAndTagListSoTheyClear(t *test
 		t.Errorf("body = %s, want description \"\" and tags []", raw)
 	}
 }
+
+func TestClient_GetObjectUsedBy_SendsTheAPIKey(t *testing.T) {
+	var gotAuth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(hushhush.UsedBy{})
+	}))
+	defer srv.Close()
+
+	client, err := hushhush.NewClient(srv.URL, hushhush.WithAPIKey("secret-token"))
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+	if _, err := client.GetObjectUsedBy(context.Background(), "release_token"); err != nil {
+		t.Fatalf("GetObjectUsedBy: %v", err)
+	}
+	if want := "Bearer secret-token"; gotAuth != want {
+		t.Errorf("Authorization header = %q, want %q", gotAuth, want)
+	}
+}
