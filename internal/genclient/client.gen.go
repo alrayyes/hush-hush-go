@@ -26,10 +26,15 @@ const (
 
 // Defines values for AuditLogEntryAction.
 const (
-	Create AuditLogEntryAction = "create"
-	Delete AuditLogEntryAction = "delete"
-	Read   AuditLogEntryAction = "read"
-	Update AuditLogEntryAction = "update"
+	Create      AuditLogEntryAction = "create"
+	Delete      AuditLogEntryAction = "delete"
+	Read        AuditLogEntryAction = "read"
+	TokenCreate AuditLogEntryAction = "token_create"
+	TokenExtend AuditLogEntryAction = "token_extend"
+	TokenPurge  AuditLogEntryAction = "token_purge"
+	TokenRevoke AuditLogEntryAction = "token_revoke"
+	TokenRotate AuditLogEntryAction = "token_rotate"
+	Update      AuditLogEntryAction = "update"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEntryAction enum.
@@ -41,6 +46,16 @@ func (e AuditLogEntryAction) Valid() bool {
 		return true
 	case Read:
 		return true
+	case TokenCreate:
+		return true
+	case TokenExtend:
+		return true
+	case TokenPurge:
+		return true
+	case TokenRevoke:
+		return true
+	case TokenRotate:
+		return true
 	case Update:
 		return true
 	default:
@@ -50,6 +65,7 @@ func (e AuditLogEntryAction) Valid() bool {
 
 // Defines values for AuditLogEntryActorType.
 const (
+	Cli           AuditLogEntryActorType = "cli"
 	ConsumerToken AuditLogEntryActorType = "consumer_token"
 	Session       AuditLogEntryActorType = "session"
 	Token         AuditLogEntryActorType = "token"
@@ -58,6 +74,8 @@ const (
 // Valid indicates whether the value is a known member of the AuditLogEntryActorType enum.
 func (e AuditLogEntryActorType) Valid() bool {
 	switch e {
+	case Cli:
+		return true
 	case ConsumerToken:
 		return true
 	case Session:
@@ -175,6 +193,9 @@ type AuditActorOption struct {
 
 // AuditLogEntry defines model for AuditLogEntry.
 type AuditLogEntry struct {
+	// Action What happened. `create`, `read`, `update` and `delete` are about a
+	// secret object. The `token_` actions are about a token, and then
+	// `object_id` is the token's id and never its secret.
 	Action AuditLogEntryAction `json:"action"`
 
 	// ActorId The specific token id or admin account this call was
@@ -183,7 +204,8 @@ type AuditLogEntry struct {
 
 	// ActorType The kind of verified credential that authenticated this call -
 	// absent for an unauthenticated read. Unlike caller, this is
-	// never self-reported.
+	// never self-reported. `cli` is a `hush-hush token` command run on
+	// the server's own host, which no credential names.
 	ActorType *AuditLogEntryActorType `json:"actor_type,omitempty"`
 
 	// Caller The caller's presented identity, if any.
@@ -215,12 +237,15 @@ type AuditLogEntry struct {
 	VariantId *openapi_types.UUID `json:"variant_id,omitempty"`
 }
 
-// AuditLogEntryAction defines model for AuditLogEntry.Action.
+// AuditLogEntryAction What happened. `create`, `read`, `update` and `delete` are about a
+// secret object. The `token_` actions are about a token, and then
+// `object_id` is the token's id and never its secret.
 type AuditLogEntryAction string
 
 // AuditLogEntryActorType The kind of verified credential that authenticated this call -
 // absent for an unauthenticated read. Unlike caller, this is
-// never self-reported.
+// never self-reported. `cli` is a `hush-hush token` command run on
+// the server's own host, which no credential names.
 type AuditLogEntryActorType string
 
 // AuditLogFilterOptions defines model for AuditLogFilterOptions.
