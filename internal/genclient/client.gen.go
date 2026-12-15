@@ -707,11 +707,19 @@ type PhraseReplaceRequest struct {
 	// Credential The passkey's assertion response.
 	Credential map[string]interface{} `json:"credential"`
 
+	// PublicKey The new escrowed identity's age recipient string. Only for an
+	// account that has no identity yet.
+	PublicKey *string `json:"public_key,omitempty"`
+
 	// RecoverySignature Base64 Ed25519 signature by the new verifier.
 	RecoverySignature string `json:"recovery_signature"`
 
 	// RecoveryWrappedIdentity The identity wrapped under the new phrase.
 	RecoveryWrappedIdentity string `json:"recovery_wrapped_identity"`
+
+	// WrappedIdentity The asserting passkey's own wrapped copy of that identity, if it
+	// has PRF. Goes with `public_key`.
+	WrappedIdentity *string `json:"wrapped_identity,omitempty"`
 }
 
 // Preferences defines model for Preferences.
@@ -5845,7 +5853,6 @@ type BeginRecoveryPhraseReplacementResponse struct {
 	JSON200      *PhraseReplaceBeginResponse
 	JSON400      *BadRequest
 	JSON401      *Unauthorized
-	JSON409      *Error
 	JSON413      *PayloadTooLarge
 	JSON422      *UnprocessableEntity
 }
@@ -8027,13 +8034,6 @@ func ParseBeginRecoveryPhraseReplacementResponse(rsp *http.Response) (*BeginReco
 			return nil, err
 		}
 		response.JSON401 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
-		var dest Error
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
 		var dest PayloadTooLarge
