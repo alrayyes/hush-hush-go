@@ -271,7 +271,8 @@ type ConsumerTokenId = string
 // ConsumerTokenMetadata defines model for ConsumerTokenMetadata.
 type ConsumerTokenMetadata struct {
 	// AllowedActions What may be done to the token in its current state: `rotate` and
-	// `revoke` while it is `active`, only `purge` once it is `expired` or
+	// `revoke` while it is `active`, plus `extend` while it is short of
+	// its limit (`extendable_until`), only `purge` once it is `expired` or
 	// `revoked`. The endpoints enforce the same rule themselves - a purge
 	// of an active token is still a 409 - so a client that acts on a stale
 	// view gets the server's answer. Hiding a button is cosmetic; this is
@@ -281,7 +282,12 @@ type ConsumerTokenMetadata struct {
 	CreatedAt      time.Time            `json:"created_at"`
 	Description    string               `json:"description"`
 	ExpiresAt      time.Time            `json:"expires_at"`
-	Id             ConsumerTokenId      `json:"id"`
+
+	// ExtendableUntil The latest `expires_at` this token can be given: 365 days after its
+	// current secret was issued. Rotating it restarts the count. Read-only,
+	// and absent for a token that is no longer active.
+	ExtendableUntil *TokenExtendableUntil `json:"extendable_until,omitempty"`
+	Id              ConsumerTokenId       `json:"id"`
 
 	// LastUsedAt Absent if this token has never authenticated a request.
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
@@ -298,7 +304,8 @@ type ConsumerTokenMetadata struct {
 // ConsumerTokenWithValue defines model for ConsumerTokenWithValue.
 type ConsumerTokenWithValue struct {
 	// AllowedActions What may be done to the token in its current state: `rotate` and
-	// `revoke` while it is `active`, only `purge` once it is `expired` or
+	// `revoke` while it is `active`, plus `extend` while it is short of
+	// its limit (`extendable_until`), only `purge` once it is `expired` or
 	// `revoked`. The endpoints enforce the same rule themselves - a purge
 	// of an active token is still a 409 - so a client that acts on a stale
 	// view gets the server's answer. Hiding a button is cosmetic; this is
@@ -308,7 +315,12 @@ type ConsumerTokenWithValue struct {
 	CreatedAt      time.Time            `json:"created_at"`
 	Description    string               `json:"description"`
 	ExpiresAt      time.Time            `json:"expires_at"`
-	Id             ConsumerTokenId      `json:"id"`
+
+	// ExtendableUntil The latest `expires_at` this token can be given: 365 days after its
+	// current secret was issued. Rotating it restarts the count. Read-only,
+	// and absent for a token that is no longer active.
+	ExtendableUntil *TokenExtendableUntil `json:"extendable_until,omitempty"`
+	Id              ConsumerTokenId       `json:"id"`
 
 	// LastUsedAt Absent if this token has never authenticated a request.
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
@@ -462,6 +474,21 @@ type Error struct {
 	// Error What went wrong, in terms safe to show a caller. Nothing here
 	// handles authentication with a detail worth holding back.
 	Error string `json:"error"`
+}
+
+// ExtendTokenRequest defines model for ExtendTokenRequest.
+type ExtendTokenRequest struct {
+	// TtlSeconds How long a token stays valid for, starting now. The default is 90
+	// days (7776000), and the cap is 365 days (31536000): a longer
+	// lifetime is a 422 that names the limit. A zero or negative value is
+	// a 400. The cap applies when a token is minted or rotated; a token
+	// issued before it existed keeps working until it expires.
+	//
+	// The field stays `required` so generated clients keep a plain
+	// integer rather than an optional one, which would change their types
+	// for a limit they don't need. A request that leaves it out anyway is
+	// given the default rather than rejected.
+	TtlSeconds TokenTtlSeconds `json:"ttl_seconds"`
 }
 
 // Health defines model for Health.
@@ -711,12 +738,18 @@ type Tag = string
 type Tags = []Tag
 
 // TokenAllowedActions What may be done to the token in its current state: `rotate` and
-// `revoke` while it is `active`, only `purge` once it is `expired` or
+// `revoke` while it is `active`, plus `extend` while it is short of
+// its limit (`extendable_until`), only `purge` once it is `expired` or
 // `revoked`. The endpoints enforce the same rule themselves - a purge
 // of an active token is still a 409 - so a client that acts on a stale
 // view gets the server's answer. Hiding a button is cosmetic; this is
 // what to show.
 type TokenAllowedActions = []string
+
+// TokenExtendableUntil The latest `expires_at` this token can be given: 365 days after its
+// current secret was issued. Rotating it restarts the count. Read-only,
+// and absent for a token that is no longer active.
+type TokenExtendableUntil = time.Time
 
 // TokenId defines model for TokenId.
 type TokenId = string
@@ -724,7 +757,8 @@ type TokenId = string
 // TokenMetadata defines model for TokenMetadata.
 type TokenMetadata struct {
 	// AllowedActions What may be done to the token in its current state: `rotate` and
-	// `revoke` while it is `active`, only `purge` once it is `expired` or
+	// `revoke` while it is `active`, plus `extend` while it is short of
+	// its limit (`extendable_until`), only `purge` once it is `expired` or
 	// `revoked`. The endpoints enforce the same rule themselves - a purge
 	// of an active token is still a 409 - so a client that acts on a stale
 	// view gets the server's answer. Hiding a button is cosmetic; this is
@@ -733,7 +767,12 @@ type TokenMetadata struct {
 	CreatedAt      time.Time            `json:"created_at"`
 	Description    string               `json:"description"`
 	ExpiresAt      time.Time            `json:"expires_at"`
-	Id             TokenId              `json:"id"`
+
+	// ExtendableUntil The latest `expires_at` this token can be given: 365 days after its
+	// current secret was issued. Rotating it restarts the count. Read-only,
+	// and absent for a token that is no longer active.
+	ExtendableUntil *TokenExtendableUntil `json:"extendable_until,omitempty"`
+	Id              TokenId               `json:"id"`
 
 	// LastUsedAt Absent if this token has never authenticated a request.
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
@@ -774,7 +813,8 @@ type TokenTtlSeconds = int64
 // TokenWithValue defines model for TokenWithValue.
 type TokenWithValue struct {
 	// AllowedActions What may be done to the token in its current state: `rotate` and
-	// `revoke` while it is `active`, only `purge` once it is `expired` or
+	// `revoke` while it is `active`, plus `extend` while it is short of
+	// its limit (`extendable_until`), only `purge` once it is `expired` or
 	// `revoked`. The endpoints enforce the same rule themselves - a purge
 	// of an active token is still a 409 - so a client that acts on a stale
 	// view gets the server's answer. Hiding a button is cosmetic; this is
@@ -783,7 +823,12 @@ type TokenWithValue struct {
 	CreatedAt      time.Time            `json:"created_at"`
 	Description    string               `json:"description"`
 	ExpiresAt      time.Time            `json:"expires_at"`
-	Id             TokenId              `json:"id"`
+
+	// ExtendableUntil The latest `expires_at` this token can be given: 365 days after its
+	// current secret was issued. Rotating it restarts the count. Read-only,
+	// and absent for a token that is no longer active.
+	ExtendableUntil *TokenExtendableUntil `json:"extendable_until,omitempty"`
+	Id              TokenId               `json:"id"`
 
 	// LastUsedAt Absent if this token has never authenticated a request.
 	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
@@ -934,6 +979,9 @@ type NotFound = Error
 // PayloadTooLarge defines model for PayloadTooLarge.
 type PayloadTooLarge = Error
 
+// TokenNotExtendable defines model for TokenNotExtendable.
+type TokenNotExtendable = Error
+
 // TokenStillActive defines model for TokenStillActive.
 type TokenStillActive = Error
 
@@ -1064,6 +1112,16 @@ type RevokeConsumerTokenParams struct {
 	// so no CSRF token to send). See `csrfToken` for the always-required
 	// form used where session auth is the only option.
 	XCSRFToken *CsrfTokenOptional `json:"X-CSRF-Token,omitempty"`
+}
+
+// ExtendConsumerTokenParams defines parameters for ExtendConsumerToken.
+type ExtendConsumerTokenParams struct {
+	// XCSRFToken The current session's own CSRF token - required on every
+	// session-authenticated request that changes state. Delivered as a
+	// second, readable `csrf_token` cookie alongside the (httpOnly)
+	// session cookie at login/registration time; the frontend reads that
+	// cookie and echoes its value back here.
+	XCSRFToken CsrfToken `json:"X-CSRF-Token"`
 }
 
 // PurgeConsumerTokenParams defines parameters for PurgeConsumerToken.
@@ -1339,6 +1397,16 @@ type RevokeTokenParams struct {
 	XCSRFToken CsrfToken `json:"X-CSRF-Token"`
 }
 
+// ExtendTokenParams defines parameters for ExtendToken.
+type ExtendTokenParams struct {
+	// XCSRFToken The current session's own CSRF token - required on every
+	// session-authenticated request that changes state. Delivered as a
+	// second, readable `csrf_token` cookie alongside the (httpOnly)
+	// session cookie at login/registration time; the frontend reads that
+	// cookie and echoes its value back here.
+	XCSRFToken CsrfToken `json:"X-CSRF-Token"`
+}
+
 // PurgeTokenParams defines parameters for PurgeToken.
 type PurgeTokenParams struct {
 	// XCSRFToken The current session's own CSRF token - required on every
@@ -1367,6 +1435,9 @@ type FinishRegistrationJSONRequestBody = RegistrationFinishRequest
 
 // CreateConsumerTokenJSONRequestBody defines body for CreateConsumerToken for application/json ContentType.
 type CreateConsumerTokenJSONRequestBody = CreateConsumerTokenRequest
+
+// ExtendConsumerTokenJSONRequestBody defines body for ExtendConsumerToken for application/json ContentType.
+type ExtendConsumerTokenJSONRequestBody = ExtendTokenRequest
 
 // RotateConsumerTokenJSONRequestBody defines body for RotateConsumerToken for application/json ContentType.
 type RotateConsumerTokenJSONRequestBody = RotateConsumerTokenRequest
@@ -1397,6 +1468,9 @@ type PutPreferencesJSONRequestBody = Preferences
 
 // CreateTokenJSONRequestBody defines body for CreateToken for application/json ContentType.
 type CreateTokenJSONRequestBody = CreateTokenRequest
+
+// ExtendTokenJSONRequestBody defines body for ExtendToken for application/json ContentType.
+type ExtendTokenJSONRequestBody = ExtendTokenRequest
 
 // RotateTokenJSONRequestBody defines body for RotateToken for application/json ContentType.
 type RotateTokenJSONRequestBody = RotateTokenRequest
@@ -1578,6 +1652,11 @@ type ClientInterface interface {
 	// RevokeConsumerToken request
 	RevokeConsumerToken(ctx context.Context, id ConsumerTokenId, params *RevokeConsumerTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ExtendConsumerTokenWithBody request with any body
+	ExtendConsumerTokenWithBody(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ExtendConsumerToken(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, body ExtendConsumerTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PurgeConsumerToken request
 	PurgeConsumerToken(ctx context.Context, id ConsumerTokenId, params *PurgeConsumerTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1669,6 +1748,11 @@ type ClientInterface interface {
 
 	// RevokeToken request
 	RevokeToken(ctx context.Context, id TokenId, params *RevokeTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExtendTokenWithBody request with any body
+	ExtendTokenWithBody(ctx context.Context, id TokenId, params *ExtendTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ExtendToken(ctx context.Context, id TokenId, params *ExtendTokenParams, body ExtendTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PurgeToken request
 	PurgeToken(ctx context.Context, id TokenId, params *PurgeTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1849,6 +1933,30 @@ func (c *Client) CreateConsumerToken(ctx context.Context, params *CreateConsumer
 
 func (c *Client) RevokeConsumerToken(ctx context.Context, id ConsumerTokenId, params *RevokeConsumerTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRevokeConsumerTokenRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ExtendConsumerTokenWithBody(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExtendConsumerTokenRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ExtendConsumerToken(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, body ExtendConsumerTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExtendConsumerTokenRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2257,6 +2365,30 @@ func (c *Client) CreateToken(ctx context.Context, params *CreateTokenParams, bod
 
 func (c *Client) RevokeToken(ctx context.Context, id TokenId, params *RevokeTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRevokeTokenRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ExtendTokenWithBody(ctx context.Context, id TokenId, params *ExtendTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExtendTokenRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ExtendToken(ctx context.Context, id TokenId, params *ExtendTokenParams, body ExtendTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExtendTokenRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2896,6 +3028,66 @@ func NewRevokeConsumerTokenRequest(server string, id ConsumerTokenId, params *Re
 
 			req.Header.Set("X-CSRF-Token", headerParam0)
 		}
+
+	}
+
+	return req, nil
+}
+
+// NewExtendConsumerTokenRequest calls the generic ExtendConsumerToken builder with application/json body
+func NewExtendConsumerTokenRequest(server string, id ConsumerTokenId, params *ExtendConsumerTokenParams, body ExtendConsumerTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewExtendConsumerTokenRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewExtendConsumerTokenRequestWithBody generates requests for ExtendConsumerToken with any type of body
+func NewExtendConsumerTokenRequestWithBody(server string, id ConsumerTokenId, params *ExtendConsumerTokenParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/consumer-tokens/%s/extend", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
 
 	}
 
@@ -4422,6 +4614,66 @@ func NewRevokeTokenRequest(server string, id TokenId, params *RevokeTokenParams)
 	return req, nil
 }
 
+// NewExtendTokenRequest calls the generic ExtendToken builder with application/json body
+func NewExtendTokenRequest(server string, id TokenId, params *ExtendTokenParams, body ExtendTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewExtendTokenRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewExtendTokenRequestWithBody generates requests for ExtendToken with any type of body
+func NewExtendTokenRequestWithBody(server string, id TokenId, params *ExtendTokenParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/tokens/%s/extend", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewPurgeTokenRequest generates requests for PurgeToken
 func NewPurgeTokenRequest(server string, id TokenId, params *PurgeTokenParams) (*http.Request, error) {
 	var err error
@@ -4614,6 +4866,11 @@ type ClientWithResponsesInterface interface {
 	// RevokeConsumerTokenWithResponse request
 	RevokeConsumerTokenWithResponse(ctx context.Context, id ConsumerTokenId, params *RevokeConsumerTokenParams, reqEditors ...RequestEditorFn) (*RevokeConsumerTokenResponse, error)
 
+	// ExtendConsumerTokenWithBodyWithResponse request with any body
+	ExtendConsumerTokenWithBodyWithResponse(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExtendConsumerTokenResponse, error)
+
+	ExtendConsumerTokenWithResponse(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, body ExtendConsumerTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*ExtendConsumerTokenResponse, error)
+
 	// PurgeConsumerTokenWithResponse request
 	PurgeConsumerTokenWithResponse(ctx context.Context, id ConsumerTokenId, params *PurgeConsumerTokenParams, reqEditors ...RequestEditorFn) (*PurgeConsumerTokenResponse, error)
 
@@ -4705,6 +4962,11 @@ type ClientWithResponsesInterface interface {
 
 	// RevokeTokenWithResponse request
 	RevokeTokenWithResponse(ctx context.Context, id TokenId, params *RevokeTokenParams, reqEditors ...RequestEditorFn) (*RevokeTokenResponse, error)
+
+	// ExtendTokenWithBodyWithResponse request with any body
+	ExtendTokenWithBodyWithResponse(ctx context.Context, id TokenId, params *ExtendTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExtendTokenResponse, error)
+
+	ExtendTokenWithResponse(ctx context.Context, id TokenId, params *ExtendTokenParams, body ExtendTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*ExtendTokenResponse, error)
 
 	// PurgeTokenWithResponse request
 	PurgeTokenWithResponse(ctx context.Context, id TokenId, params *PurgeTokenParams, reqEditors ...RequestEditorFn) (*PurgeTokenResponse, error)
@@ -5092,6 +5354,42 @@ func (r RevokeConsumerTokenResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RevokeConsumerTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ExtendConsumerTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ConsumerTokenMetadata
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON404      *NotFound
+	JSON409      *TokenNotExtendable
+	JSON413      *PayloadTooLarge
+	JSON422      *UnprocessableEntity
+}
+
+// Status returns HTTPResponse.Status
+func (r ExtendConsumerTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExtendConsumerTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExtendConsumerTokenResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -5897,6 +6195,42 @@ func (r RevokeTokenResponse) ContentType() string {
 	return ""
 }
 
+type ExtendTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *TokenMetadata
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON404      *NotFound
+	JSON409      *TokenNotExtendable
+	JSON413      *PayloadTooLarge
+	JSON422      *UnprocessableEntity
+}
+
+// Status returns HTTPResponse.Status
+func (r ExtendTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExtendTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ExtendTokenResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PurgeTokenResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -6095,6 +6429,23 @@ func (c *ClientWithResponses) RevokeConsumerTokenWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseRevokeConsumerTokenResponse(rsp)
+}
+
+// ExtendConsumerTokenWithBodyWithResponse request with arbitrary body returning *ExtendConsumerTokenResponse
+func (c *ClientWithResponses) ExtendConsumerTokenWithBodyWithResponse(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExtendConsumerTokenResponse, error) {
+	rsp, err := c.ExtendConsumerTokenWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExtendConsumerTokenResponse(rsp)
+}
+
+func (c *ClientWithResponses) ExtendConsumerTokenWithResponse(ctx context.Context, id ConsumerTokenId, params *ExtendConsumerTokenParams, body ExtendConsumerTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*ExtendConsumerTokenResponse, error) {
+	rsp, err := c.ExtendConsumerToken(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExtendConsumerTokenResponse(rsp)
 }
 
 // PurgeConsumerTokenWithResponse request returning *PurgeConsumerTokenResponse
@@ -6391,6 +6742,23 @@ func (c *ClientWithResponses) RevokeTokenWithResponse(ctx context.Context, id To
 		return nil, err
 	}
 	return ParseRevokeTokenResponse(rsp)
+}
+
+// ExtendTokenWithBodyWithResponse request with arbitrary body returning *ExtendTokenResponse
+func (c *ClientWithResponses) ExtendTokenWithBodyWithResponse(ctx context.Context, id TokenId, params *ExtendTokenParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ExtendTokenResponse, error) {
+	rsp, err := c.ExtendTokenWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExtendTokenResponse(rsp)
+}
+
+func (c *ClientWithResponses) ExtendTokenWithResponse(ctx context.Context, id TokenId, params *ExtendTokenParams, body ExtendTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*ExtendTokenResponse, error) {
+	rsp, err := c.ExtendToken(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExtendTokenResponse(rsp)
 }
 
 // PurgeTokenWithResponse request returning *PurgeTokenResponse
@@ -6879,6 +7247,74 @@ func ParseRevokeConsumerTokenResponse(rsp *http.Response) (*RevokeConsumerTokenR
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest UnprocessableEntity
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExtendConsumerTokenResponse parses an HTTP response from a ExtendConsumerTokenWithResponse call
+func ParseExtendConsumerTokenResponse(rsp *http.Response) (*ExtendConsumerTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExtendConsumerTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ConsumerTokenMetadata
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest TokenNotExtendable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest UnprocessableEntity
@@ -8059,6 +8495,74 @@ func ParseRevokeTokenResponse(rsp *http.Response) (*RevokeTokenResponse, error) 
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest UnprocessableEntity
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseExtendTokenResponse parses an HTTP response from a ExtendTokenWithResponse call
+func ParseExtendTokenResponse(rsp *http.Response) (*ExtendTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExtendTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest TokenMetadata
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest TokenNotExtendable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest UnprocessableEntity
