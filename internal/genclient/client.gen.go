@@ -652,6 +652,10 @@ type OwnerIdentity struct {
 	// age recipient string), absent if that user hasn't completed a
 	// first registration yet.
 	PublicKey *string `json:"public_key,omitempty"`
+
+	// RecoveryCreatedAt When the current recovery phrase was made. Absent for a phrase made
+	// before the server kept the date.
+	RecoveryCreatedAt *time.Time `json:"recovery_created_at,omitempty"`
 }
 
 // PatchObjectRequest At least one of `description`, `slug` or `tags` is required; a field
@@ -667,6 +671,33 @@ type PatchObjectRequest struct {
 
 	// Tags Replaces the object's tags. An empty array clears them.
 	Tags *Tags `json:"tags,omitempty"`
+}
+
+// PhraseReplaceBeginRequest defines model for PhraseReplaceBeginRequest.
+type PhraseReplaceBeginRequest struct {
+	// RecoveryVerifier Base64 of the new phrase's 32-byte Ed25519 verifier key.
+	RecoveryVerifier string `json:"recovery_verifier"`
+}
+
+// PhraseReplaceBeginResponse defines model for PhraseReplaceBeginResponse.
+type PhraseReplaceBeginResponse struct {
+	// Nonce Base64 of the 16-byte nonce the new verifier signs over.
+	Nonce string `json:"nonce"`
+
+	// Options WebAuthn assertion options for `navigator.credentials.get`.
+	Options map[string]interface{} `json:"options"`
+}
+
+// PhraseReplaceRequest defines model for PhraseReplaceRequest.
+type PhraseReplaceRequest struct {
+	// Credential The passkey's assertion response.
+	Credential map[string]interface{} `json:"credential"`
+
+	// RecoverySignature Base64 Ed25519 signature by the new verifier.
+	RecoverySignature string `json:"recovery_signature"`
+
+	// RecoveryWrappedIdentity The identity wrapped under the new phrase.
+	RecoveryWrappedIdentity string `json:"recovery_wrapped_identity"`
 }
 
 // Preferences defines model for Preferences.
@@ -1126,6 +1157,26 @@ type LogoutParams struct {
 	XCSRFToken CsrfToken `json:"X-CSRF-Token"`
 }
 
+// ReplaceRecoveryPhraseParams defines parameters for ReplaceRecoveryPhrase.
+type ReplaceRecoveryPhraseParams struct {
+	// XCSRFToken The current session's own CSRF token - required on every
+	// session-authenticated request that changes state. Delivered as a
+	// second, readable `csrf_token` cookie alongside the (httpOnly)
+	// session cookie at login/registration time; the frontend reads that
+	// cookie and echoes its value back here.
+	XCSRFToken CsrfToken `json:"X-CSRF-Token"`
+}
+
+// BeginRecoveryPhraseReplacementParams defines parameters for BeginRecoveryPhraseReplacement.
+type BeginRecoveryPhraseReplacementParams struct {
+	// XCSRFToken The current session's own CSRF token - required on every
+	// session-authenticated request that changes state. Delivered as a
+	// second, readable `csrf_token` cookie alongside the (httpOnly)
+	// session cookie at login/registration time; the frontend reads that
+	// cookie and echoes its value back here.
+	XCSRFToken CsrfToken `json:"X-CSRF-Token"`
+}
+
 // ListConsumerTokensParams defines parameters for ListConsumerTokens.
 type ListConsumerTokensParams struct {
 	// Limit How many rows to return, at most. A list is one page: 50 rows when `limit` is left out. `X-Total-Count` says how many there are in all, so read the rest by asking for the next `offset`.
@@ -1471,6 +1522,12 @@ type RotateTokenParams struct {
 // FinishLoginJSONRequestBody defines body for FinishLogin for application/json ContentType.
 type FinishLoginJSONRequestBody = LoginFinishRequest
 
+// ReplaceRecoveryPhraseJSONRequestBody defines body for ReplaceRecoveryPhrase for application/json ContentType.
+type ReplaceRecoveryPhraseJSONRequestBody = PhraseReplaceRequest
+
+// BeginRecoveryPhraseReplacementJSONRequestBody defines body for BeginRecoveryPhraseReplacement for application/json ContentType.
+type BeginRecoveryPhraseReplacementJSONRequestBody = PhraseReplaceBeginRequest
+
 // FinishRegistrationJSONRequestBody defines body for FinishRegistration for application/json ContentType.
 type FinishRegistrationJSONRequestBody = RegistrationFinishRequest
 
@@ -1670,6 +1727,16 @@ type ClientInterface interface {
 
 	// Logout request
 	Logout(ctx context.Context, params *LogoutParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReplaceRecoveryPhraseWithBody request with any body
+	ReplaceRecoveryPhraseWithBody(ctx context.Context, params *ReplaceRecoveryPhraseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ReplaceRecoveryPhrase(ctx context.Context, params *ReplaceRecoveryPhraseParams, body ReplaceRecoveryPhraseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BeginRecoveryPhraseReplacementWithBody request with any body
+	BeginRecoveryPhraseReplacementWithBody(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	BeginRecoveryPhraseReplacement(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, body BeginRecoveryPhraseReplacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// BeginRegistration request
 	BeginRegistration(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1878,6 +1945,54 @@ func (c *Client) FinishLogin(ctx context.Context, body FinishLoginJSONRequestBod
 
 func (c *Client) Logout(ctx context.Context, params *LogoutParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewLogoutRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReplaceRecoveryPhraseWithBody(ctx context.Context, params *ReplaceRecoveryPhraseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceRecoveryPhraseRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReplaceRecoveryPhrase(ctx context.Context, params *ReplaceRecoveryPhraseParams, body ReplaceRecoveryPhraseJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReplaceRecoveryPhraseRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BeginRecoveryPhraseReplacementWithBody(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBeginRecoveryPhraseReplacementRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BeginRecoveryPhraseReplacement(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, body BeginRecoveryPhraseReplacementJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBeginRecoveryPhraseReplacementRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2794,6 +2909,112 @@ func NewLogoutRequest(server string, params *LogoutParams) (*http.Request, error
 	if err != nil {
 		return nil, err
 	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewReplaceRecoveryPhraseRequest calls the generic ReplaceRecoveryPhrase builder with application/json body
+func NewReplaceRecoveryPhraseRequest(server string, params *ReplaceRecoveryPhraseParams, body ReplaceRecoveryPhraseJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReplaceRecoveryPhraseRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewReplaceRecoveryPhraseRequestWithBody generates requests for ReplaceRecoveryPhrase with any type of body
+func NewReplaceRecoveryPhraseRequestWithBody(server string, params *ReplaceRecoveryPhraseParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/recovery-phrase")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-CSRF-Token", params.XCSRFToken, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-CSRF-Token", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewBeginRecoveryPhraseReplacementRequest calls the generic BeginRecoveryPhraseReplacement builder with application/json body
+func NewBeginRecoveryPhraseReplacementRequest(server string, params *BeginRecoveryPhraseReplacementParams, body BeginRecoveryPhraseReplacementJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewBeginRecoveryPhraseReplacementRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewBeginRecoveryPhraseReplacementRequestWithBody generates requests for BeginRecoveryPhraseReplacement with any type of body
+func NewBeginRecoveryPhraseReplacementRequestWithBody(server string, params *BeginRecoveryPhraseReplacementParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/recovery-phrase/begin")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -4885,6 +5106,16 @@ type ClientWithResponsesInterface interface {
 	// LogoutWithResponse request
 	LogoutWithResponse(ctx context.Context, params *LogoutParams, reqEditors ...RequestEditorFn) (*LogoutResponse, error)
 
+	// ReplaceRecoveryPhraseWithBodyWithResponse request with any body
+	ReplaceRecoveryPhraseWithBodyWithResponse(ctx context.Context, params *ReplaceRecoveryPhraseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceRecoveryPhraseResponse, error)
+
+	ReplaceRecoveryPhraseWithResponse(ctx context.Context, params *ReplaceRecoveryPhraseParams, body ReplaceRecoveryPhraseJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceRecoveryPhraseResponse, error)
+
+	// BeginRecoveryPhraseReplacementWithBodyWithResponse request with any body
+	BeginRecoveryPhraseReplacementWithBodyWithResponse(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BeginRecoveryPhraseReplacementResponse, error)
+
+	BeginRecoveryPhraseReplacementWithResponse(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, body BeginRecoveryPhraseReplacementJSONRequestBody, reqEditors ...RequestEditorFn) (*BeginRecoveryPhraseReplacementResponse, error)
+
 	// BeginRegistrationWithResponse request
 	BeginRegistrationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*BeginRegistrationResponse, error)
 
@@ -5201,6 +5432,75 @@ func (r LogoutResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r LogoutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ReplaceRecoveryPhraseResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON409      *Error
+	JSON413      *PayloadTooLarge
+	JSON422      *UnprocessableEntity
+}
+
+// Status returns HTTPResponse.Status
+func (r ReplaceRecoveryPhraseResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReplaceRecoveryPhraseResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReplaceRecoveryPhraseResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type BeginRecoveryPhraseReplacementResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *PhraseReplaceBeginResponse
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON409      *Error
+	JSON413      *PayloadTooLarge
+	JSON422      *UnprocessableEntity
+}
+
+// Status returns HTTPResponse.Status
+func (r BeginRecoveryPhraseReplacementResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BeginRecoveryPhraseReplacementResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r BeginRecoveryPhraseReplacementResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -6402,6 +6702,40 @@ func (c *ClientWithResponses) LogoutWithResponse(ctx context.Context, params *Lo
 	return ParseLogoutResponse(rsp)
 }
 
+// ReplaceRecoveryPhraseWithBodyWithResponse request with arbitrary body returning *ReplaceRecoveryPhraseResponse
+func (c *ClientWithResponses) ReplaceRecoveryPhraseWithBodyWithResponse(ctx context.Context, params *ReplaceRecoveryPhraseParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReplaceRecoveryPhraseResponse, error) {
+	rsp, err := c.ReplaceRecoveryPhraseWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceRecoveryPhraseResponse(rsp)
+}
+
+func (c *ClientWithResponses) ReplaceRecoveryPhraseWithResponse(ctx context.Context, params *ReplaceRecoveryPhraseParams, body ReplaceRecoveryPhraseJSONRequestBody, reqEditors ...RequestEditorFn) (*ReplaceRecoveryPhraseResponse, error) {
+	rsp, err := c.ReplaceRecoveryPhrase(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReplaceRecoveryPhraseResponse(rsp)
+}
+
+// BeginRecoveryPhraseReplacementWithBodyWithResponse request with arbitrary body returning *BeginRecoveryPhraseReplacementResponse
+func (c *ClientWithResponses) BeginRecoveryPhraseReplacementWithBodyWithResponse(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BeginRecoveryPhraseReplacementResponse, error) {
+	rsp, err := c.BeginRecoveryPhraseReplacementWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBeginRecoveryPhraseReplacementResponse(rsp)
+}
+
+func (c *ClientWithResponses) BeginRecoveryPhraseReplacementWithResponse(ctx context.Context, params *BeginRecoveryPhraseReplacementParams, body BeginRecoveryPhraseReplacementJSONRequestBody, reqEditors ...RequestEditorFn) (*BeginRecoveryPhraseReplacementResponse, error) {
+	rsp, err := c.BeginRecoveryPhraseReplacement(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBeginRecoveryPhraseReplacementResponse(rsp)
+}
+
 // BeginRegistrationWithResponse request returning *BeginRegistrationResponse
 func (c *ClientWithResponses) BeginRegistrationWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*BeginRegistrationResponse, error) {
 	rsp, err := c.BeginRegistration(ctx, reqEditors...)
@@ -7034,6 +7368,121 @@ func ParseLogoutResponse(rsp *http.Response) (*LogoutResponse, error) {
 			return nil, err
 		}
 		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest UnprocessableEntity
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReplaceRecoveryPhraseResponse parses an HTTP response from a ReplaceRecoveryPhraseWithResponse call
+func ParseReplaceRecoveryPhraseResponse(rsp *http.Response) (*ReplaceRecoveryPhraseResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReplaceRecoveryPhraseResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest UnprocessableEntity
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBeginRecoveryPhraseReplacementResponse parses an HTTP response from a BeginRecoveryPhraseReplacementWithResponse call
+func ParseBeginRecoveryPhraseReplacementResponse(rsp *http.Response) (*BeginRecoveryPhraseReplacementResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BeginRecoveryPhraseReplacementResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PhraseReplaceBeginResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest UnprocessableEntity
