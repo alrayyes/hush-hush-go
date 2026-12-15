@@ -699,6 +699,22 @@ type RegistrationFinishRequest struct {
 	// registration with a 409, never an overwrite.
 	PublicKey *string `json:"public_key,omitempty"`
 
+	// RecoverySignature The base64 signature the verifier makes over this registration:
+	// the label `register-escrow-v1`, the registration challenge, and a
+	// hash of `public_key`, `recovery_wrapped_identity` and
+	// `recovery_verifier`, each length-prefixed. A request with one of
+	// `recovery_verifier` and `recovery_signature` but not the other,
+	// or a signature that doesn't check, is refused with a 400 and
+	// stores nothing.
+	RecoverySignature *string `json:"recovery_signature,omitempty"`
+
+	// RecoveryVerifier The base64 Ed25519 public key the browser derived from the
+	// recovery phrase. The server stores it to check later recovery
+	// signatures, and never sees the phrase or its private half. Sent
+	// with `recovery_signature` and `recovery_wrapped_identity`, on the
+	// account's first-ever registration only.
+	RecoveryVerifier *string `json:"recovery_verifier,omitempty"`
+
 	// RecoveryWrappedIdentity The escrowed writer identity's private key, wrapped
 	// client-side with a key derived from the one-time break-glass
 	// recovery phrase, sent only on the account's first-ever
