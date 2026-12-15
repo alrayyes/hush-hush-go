@@ -26,15 +26,16 @@ const (
 
 // Defines values for AuditLogEntryAction.
 const (
-	Create      AuditLogEntryAction = "create"
-	Delete      AuditLogEntryAction = "delete"
-	Read        AuditLogEntryAction = "read"
-	TokenCreate AuditLogEntryAction = "token_create"
-	TokenExtend AuditLogEntryAction = "token_extend"
-	TokenPurge  AuditLogEntryAction = "token_purge"
-	TokenRevoke AuditLogEntryAction = "token_revoke"
-	TokenRotate AuditLogEntryAction = "token_rotate"
-	Update      AuditLogEntryAction = "update"
+	Create       AuditLogEntryAction = "create"
+	Delete       AuditLogEntryAction = "delete"
+	Read         AuditLogEntryAction = "read"
+	RecoveryUsed AuditLogEntryAction = "recovery_used"
+	TokenCreate  AuditLogEntryAction = "token_create"
+	TokenExtend  AuditLogEntryAction = "token_extend"
+	TokenPurge   AuditLogEntryAction = "token_purge"
+	TokenRevoke  AuditLogEntryAction = "token_revoke"
+	TokenRotate  AuditLogEntryAction = "token_rotate"
+	Update       AuditLogEntryAction = "update"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEntryAction enum.
@@ -45,6 +46,8 @@ func (e AuditLogEntryAction) Valid() bool {
 	case Delete:
 		return true
 	case Read:
+		return true
+	case RecoveryUsed:
 		return true
 	case TokenCreate:
 		return true
@@ -648,6 +651,10 @@ type ObjectSlug = string
 
 // OwnerIdentity defines model for OwnerIdentity.
 type OwnerIdentity struct {
+	// LastRecoveryAt When the recovery phrase last signed the owner in. Absent if it
+	// never has.
+	LastRecoveryAt *time.Time `json:"last_recovery_at,omitempty"`
+
 	// PublicKey The session's user's escrowed writer identity public key (an
 	// age recipient string), absent if that user hasn't completed a
 	// first registration yet.
@@ -722,6 +729,30 @@ type RecoverBeginResponse struct {
 
 	// Id Base64 of the expiry, a random nonce and a MAC over both.
 	Id string `json:"id"`
+}
+
+// RecoverCompleteRequest defines model for RecoverCompleteRequest.
+type RecoverCompleteRequest struct {
+	CeremonyId string `json:"ceremony_id"`
+
+	// Credential The new passkey's attestation from `navigator.credentials.create`.
+	Credential map[string]interface{} `json:"credential"`
+
+	// NewSignature Base64 signature by the new verifier.
+	NewSignature string  `json:"new_signature"`
+	Nickname     *string `json:"nickname,omitempty"`
+
+	// OldSignature Base64 signature by the old verifier.
+	OldSignature string `json:"old_signature"`
+
+	// RecoveryVerifier Base64 of the new phrase's 32-byte Ed25519 verifier key.
+	RecoveryVerifier string `json:"recovery_verifier"`
+
+	// RecoveryWrappedIdentity The identity wrapped under the new recovery phrase.
+	RecoveryWrappedIdentity string `json:"recovery_wrapped_identity"`
+
+	// WrappedIdentity The identity wrapped under the new passkey, when it supports PRF.
+	WrappedIdentity *string `json:"wrapped_identity,omitempty"`
 }
 
 // RecoverProveRequest defines model for RecoverProveRequest.
@@ -1552,6 +1583,9 @@ type RotateTokenParams struct {
 // FinishLoginJSONRequestBody defines body for FinishLogin for application/json ContentType.
 type FinishLoginJSONRequestBody = LoginFinishRequest
 
+// CompleteRecoveryJSONRequestBody defines body for CompleteRecovery for application/json ContentType.
+type CompleteRecoveryJSONRequestBody = RecoverCompleteRequest
+
 // ProveRecoveryJSONRequestBody defines body for ProveRecovery for application/json ContentType.
 type ProveRecoveryJSONRequestBody = RecoverProveRequest
 
@@ -1763,6 +1797,11 @@ type ClientInterface interface {
 
 	// BeginRecovery request
 	BeginRecovery(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CompleteRecoveryWithBody request with any body
+	CompleteRecoveryWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CompleteRecovery(ctx context.Context, body CompleteRecoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ProveRecoveryWithBody request with any body
 	ProveRecoveryWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1998,6 +2037,30 @@ func (c *Client) Logout(ctx context.Context, params *LogoutParams, reqEditors ..
 
 func (c *Client) BeginRecovery(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBeginRecoveryRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CompleteRecoveryWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteRecoveryRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CompleteRecovery(ctx context.Context, body CompleteRecoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCompleteRecoveryRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -3026,6 +3089,46 @@ func NewBeginRecoveryRequest(server string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewCompleteRecoveryRequest calls the generic CompleteRecovery builder with application/json body
+func NewCompleteRecoveryRequest(server string, body CompleteRecoveryJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCompleteRecoveryRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCompleteRecoveryRequestWithBody generates requests for CompleteRecovery with any type of body
+func NewCompleteRecoveryRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/recover/complete")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -5253,6 +5356,11 @@ type ClientWithResponsesInterface interface {
 	// BeginRecoveryWithResponse request
 	BeginRecoveryWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*BeginRecoveryResponse, error)
 
+	// CompleteRecoveryWithBodyWithResponse request with any body
+	CompleteRecoveryWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteRecoveryResponse, error)
+
+	CompleteRecoveryWithResponse(ctx context.Context, body CompleteRecoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteRecoveryResponse, error)
+
 	// ProveRecoveryWithBodyWithResponse request with any body
 	ProveRecoveryWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProveRecoveryResponse, error)
 
@@ -5616,6 +5724,40 @@ func (r BeginRecoveryResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r BeginRecoveryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CompleteRecoveryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *Credential
+	JSON400      *BadRequest
+	JSON401      *Unauthorized
+	JSON413      *PayloadTooLarge
+	JSON422      *UnprocessableEntity
+}
+
+// Status returns HTTPResponse.Status
+func (r CompleteRecoveryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CompleteRecoveryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CompleteRecoveryResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -6929,6 +7071,23 @@ func (c *ClientWithResponses) BeginRecoveryWithResponse(ctx context.Context, req
 	return ParseBeginRecoveryResponse(rsp)
 }
 
+// CompleteRecoveryWithBodyWithResponse request with arbitrary body returning *CompleteRecoveryResponse
+func (c *ClientWithResponses) CompleteRecoveryWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CompleteRecoveryResponse, error) {
+	rsp, err := c.CompleteRecoveryWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteRecoveryResponse(rsp)
+}
+
+func (c *ClientWithResponses) CompleteRecoveryWithResponse(ctx context.Context, body CompleteRecoveryJSONRequestBody, reqEditors ...RequestEditorFn) (*CompleteRecoveryResponse, error) {
+	rsp, err := c.CompleteRecovery(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCompleteRecoveryResponse(rsp)
+}
+
 // ProveRecoveryWithBodyWithResponse request with arbitrary body returning *ProveRecoveryResponse
 func (c *ClientWithResponses) ProveRecoveryWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProveRecoveryResponse, error) {
 	rsp, err := c.ProveRecoveryWithBody(ctx, contentType, body, reqEditors...)
@@ -7645,6 +7804,60 @@ func ParseBeginRecoveryResponse(rsp *http.Response) (*BeginRecoveryResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest PayloadTooLarge
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest UnprocessableEntity
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCompleteRecoveryResponse parses an HTTP response from a CompleteRecoveryWithResponse call
+func ParseCompleteRecoveryResponse(rsp *http.Response) (*CompleteRecoveryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CompleteRecoveryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Credential
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
 		var dest PayloadTooLarge
