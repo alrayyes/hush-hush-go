@@ -26,16 +26,17 @@ const (
 
 // Defines values for AuditLogEntryAction.
 const (
-	Create       AuditLogEntryAction = "create"
-	Delete       AuditLogEntryAction = "delete"
-	Read         AuditLogEntryAction = "read"
-	RecoveryUsed AuditLogEntryAction = "recovery_used"
-	TokenCreate  AuditLogEntryAction = "token_create"
-	TokenExtend  AuditLogEntryAction = "token_extend"
-	TokenPurge   AuditLogEntryAction = "token_purge"
-	TokenRevoke  AuditLogEntryAction = "token_revoke"
-	TokenRotate  AuditLogEntryAction = "token_rotate"
-	Update       AuditLogEntryAction = "update"
+	Create                 AuditLogEntryAction = "create"
+	Delete                 AuditLogEntryAction = "delete"
+	Read                   AuditLogEntryAction = "read"
+	RecoveryPhraseReplaced AuditLogEntryAction = "recovery_phrase_replaced"
+	RecoveryUsed           AuditLogEntryAction = "recovery_used"
+	TokenCreate            AuditLogEntryAction = "token_create"
+	TokenExtend            AuditLogEntryAction = "token_extend"
+	TokenPurge             AuditLogEntryAction = "token_purge"
+	TokenRevoke            AuditLogEntryAction = "token_revoke"
+	TokenRotate            AuditLogEntryAction = "token_rotate"
+	Update                 AuditLogEntryAction = "update"
 )
 
 // Valid indicates whether the value is a known member of the AuditLogEntryAction enum.
@@ -46,6 +47,8 @@ func (e AuditLogEntryAction) Valid() bool {
 	case Delete:
 		return true
 	case Read:
+		return true
+	case RecoveryPhraseReplaced:
 		return true
 	case RecoveryUsed:
 		return true
@@ -198,7 +201,9 @@ type AuditActorOption struct {
 type AuditLogEntry struct {
 	// Action What happened. `create`, `read`, `update` and `delete` are about a
 	// secret object. The `token_` actions are about a token, and then
-	// `object_id` is the token's id and never its secret.
+	// `object_id` is the token's id and never its secret. The `recovery_`
+	// actions are about the owner's recovery phrase, and then `object_id`
+	// is the owner's user id.
 	Action AuditLogEntryAction `json:"action"`
 
 	// ActorId The specific token id or admin account this call was
@@ -242,7 +247,9 @@ type AuditLogEntry struct {
 
 // AuditLogEntryAction What happened. `create`, `read`, `update` and `delete` are about a
 // secret object. The `token_` actions are about a token, and then
-// `object_id` is the token's id and never its secret.
+// `object_id` is the token's id and never its secret. The `recovery_`
+// actions are about the owner's recovery phrase, and then `object_id`
+// is the owner's user id.
 type AuditLogEntryAction string
 
 // AuditLogEntryActorType The kind of verified credential that authenticated this call -
