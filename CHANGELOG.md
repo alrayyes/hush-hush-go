@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.4.0](https://github.com/alrayyes/hush-hush-go/compare/v5.3.0...v5.4.0) (2026-12-16)
+
+
+### Features
+
+* **auditlog:** filter by action and not_action ([#421](https://github.com/alrayyes/hush-hush-go/issues/421)) ([81243ff](https://github.com/alrayyes/hush-hush-go/commit/81243ff2f8948a3506d7cbf858a1f57d270c72b1))
+
 ## [5.3.0](https://github.com/alrayyes/hush-hush-go/compare/v5.2.13...v5.3.0) (2026-12-16)
 
 
