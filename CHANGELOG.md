@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.3.0](https://github.com/alrayyes/hush-hush-go/compare/v5.2.13...v5.3.0) (2026-12-16)
+
+
+### Features
+
+* wrap GET /readyz as Client.Ready ([#415](https://github.com/alrayyes/hush-hush-go/issues/415)) ([48f7f2d](https://github.com/alrayyes/hush-hush-go/commit/48f7f2d27b8687dceed31ce2a622377d5fdaafe3))
+
 ## [5.2.13](https://github.com/alrayyes/hush-hush-go/compare/v5.2.12...v5.2.13) (2026-12-15)
 
 
