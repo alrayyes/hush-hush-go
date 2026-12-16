@@ -106,6 +106,21 @@ func (c *Client) Health(ctx context.Context) (*Health, error) {
 	return resp.JSON200, nil
 }
 
+// Ready reports whether hush-hush can serve a request: its database
+// answers. Unlike Health, which stays green while the process is up, Ready
+// fails with an *APIError (503) when the database is unusable or the server
+// is shutting down. Unauthenticated - no credential is required.
+func (c *Client) Ready(ctx context.Context) (*Ready, error) {
+	resp, err := c.api.ReadyWithResponse(ctx, c.authEditor)
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode() != http.StatusOK || resp.JSON200 == nil {
+		return nil, newAPIError(resp.StatusCode(), resp.HTTPResponse.Header, resp.Body)
+	}
+	return resp.JSON200, nil
+}
+
 // AuthStatus reports whether hush-hush has an admin account bootstrapped
 // yet. Unauthenticated - no credential is required to call it.
 func (c *Client) AuthStatus(ctx context.Context) (*AuthStatus, error) {

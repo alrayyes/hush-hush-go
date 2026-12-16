@@ -46,6 +46,8 @@ type (
 	RotateConsumerTokenRequest = genclient.RotateConsumerTokenRequest
 	// Health is returned by Client.Health.
 	Health = genclient.Health
+	// Ready is returned by Client.Ready.
+	Ready = genclient.Ready
 	// AuthStatus is returned by Client.AuthStatus.
 	AuthStatus = genclient.AuthStatus
 	// OwnerIdentity is returned by Client.GetOwnerIdentity.
