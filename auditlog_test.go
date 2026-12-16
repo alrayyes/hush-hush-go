@@ -213,3 +213,56 @@ func TestQueryAuditLogSendsTheAPIKey(t *testing.T) {
 		t.Errorf("Authorization = %q, want the API key", got)
 	}
 }
+
+func TestClient_QueryAuditLog_ActionFilters(t *testing.T) {
+	var gotQuery string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotQuery = r.URL.RawQuery
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_ = json.NewEncoder(w).Encode([]hushhush.AuditLogEntry{})
+	}))
+	defer srv.Close()
+
+	client, err := hushhush.NewClient(srv.URL)
+	if err != nil {
+		t.Fatalf("NewClient: %v", err)
+	}
+
+	tests := []struct {
+		name   string
+		filter hushhush.AuditLogFilter
+		want   string
+	}{
+		{
+			name:   "repeats action once per value",
+			filter: hushhush.AuditLogFilter{Action: []hushhush.AuditAction{hushhush.ActionCreate, hushhush.ActionUpdate}},
+			want:   "action=create&action=update",
+		},
+		{
+			name:   "sends not_action",
+			filter: hushhush.AuditLogFilter{NotAction: []hushhush.AuditAction{hushhush.ActionRead}},
+			want:   "not_action=read",
+		},
+		{
+			name: "sends both",
+			filter: hushhush.AuditLogFilter{
+				Action:    []hushhush.AuditAction{hushhush.ActionDelete},
+				NotAction: []hushhush.AuditAction{hushhush.ActionRead},
+			},
+			want: "action=delete&not_action=read",
+		},
+		{name: "sends neither when unset", filter: hushhush.AuditLogFilter{}, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := client.QueryAuditLog(context.Background(), tt.filter); err != nil {
+				t.Fatalf("QueryAuditLog: %v", err)
+			}
+			if gotQuery != tt.want {
+				t.Errorf("query = %q, want %q", gotQuery, tt.want)
+			}
+		})
+	}
+}

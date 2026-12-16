@@ -22,8 +22,15 @@ type AuditLogFilter struct {
 	// token id, or the admin account's own actor id. Unlike Caller, this
 	// is never self-reported.
 	Actor *string
-	From  *time.Time
-	To    *time.Time
+	// Action restricts to entries with any of these actions. An empty
+	// slice sends nothing.
+	Action []AuditAction
+	// NotAction drops entries with any of these actions. NotAction: []AuditAction{ActionRead}
+	// is "everything except reads", and it also covers actions added later.
+	// With both set, an entry must match Action and not match NotAction.
+	NotAction []AuditAction
+	From      *time.Time
+	To        *time.Time
 	// After restricts to entries recorded after this entry id.
 	After *int64
 	// Limit caps how many entries a single call returns.
@@ -45,17 +52,19 @@ type AuditLogFilter struct {
 // write token (WithAPIKey).
 func (c *Client) QueryAuditLog(ctx context.Context, filter AuditLogFilter) ([]AuditLogEntry, error) {
 	params := &genclient.QueryAuditLogParams{
-		ObjectId: filter.ObjectID,
-		Caller:   filter.Caller,
-		Actor:    filter.Actor,
-		From:     filter.From,
-		To:       filter.To,
-		After:    filter.After,
-		Limit:    filter.Limit,
-		Before:   filter.Before,
-		Sort:     filter.Sort,
-		Order:    filter.Order,
-		Cursor:   filter.Cursor,
+		ObjectId:  filter.ObjectID,
+		Caller:    filter.Caller,
+		Actor:     filter.Actor,
+		Action:    actions(filter.Action),
+		NotAction: actions(filter.NotAction),
+		From:      filter.From,
+		To:        filter.To,
+		After:     filter.After,
+		Limit:     filter.Limit,
+		Before:    filter.Before,
+		Sort:      filter.Sort,
+		Order:     filter.Order,
+		Cursor:    filter.Cursor,
 	}
 	resp, err := c.api.QueryAuditLogWithResponse(ctx, params, c.authEditor)
 	if err != nil {
@@ -65,6 +74,15 @@ func (c *Client) QueryAuditLog(ctx context.Context, filter AuditLogFilter) ([]Au
 		return nil, newAPIError(resp.StatusCode(), resp.HTTPResponse.Header, resp.Body)
 	}
 	return *resp.JSON200, nil
+}
+
+// actions turns a filter slice into the optional pointer the generated
+// params want: nil, not an empty list, when there is nothing to send.
+func actions(list []AuditAction) *[]AuditAction {
+	if len(list) == 0 {
+		return nil
+	}
+	return &list
 }
 
 // AuditLogFilterOptions returns every object id, caller and actor the audit

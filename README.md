@@ -75,6 +75,8 @@ used-by and reading the audit log. A consumer read token also works for get
 and used-by. `caller`, the last argument to most methods, is optional — pass
 `""` to leave it unset.
 
+`AuditLogFilter.Action` and `NotAction` keep or drop entries by action
+(`NotAction: []AuditAction{ActionRead}` is everything except reads),
 `AuditLogFilter.Sort` and `Order` reorder the audit log (page a sorted query
 with `Cursor`), and `AuditLogFilterOptions` lists the actors, callers and
 object IDs it holds.
