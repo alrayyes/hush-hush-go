@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.5.0](https://github.com/alrayyes/hush-hush-go/compare/v5.4.0...v5.5.0) (2026-12-16)
+
+
+### Features
+
+* **auditlog:** export the token and recovery action constants ([#424](https://github.com/alrayyes/hush-hush-go/issues/424)) ([90c26ce](https://github.com/alrayyes/hush-hush-go/commit/90c26ce37e613e2553c8bd50e0f131447052d393)), closes [#423](https://github.com/alrayyes/hush-hush-go/issues/423)
+
 ## [5.4.0](https://github.com/alrayyes/hush-hush-go/compare/v5.3.0...v5.4.0) (2026-12-16)
 
 
