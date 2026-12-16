@@ -24,23 +24,23 @@ const (
 	CookieAuthScopes         cookieAuthContextKey         = "cookieAuth.Scopes"
 )
 
-// Defines values for AuditLogEntryAction.
+// Defines values for AuditAction.
 const (
-	Create                 AuditLogEntryAction = "create"
-	Delete                 AuditLogEntryAction = "delete"
-	Read                   AuditLogEntryAction = "read"
-	RecoveryPhraseReplaced AuditLogEntryAction = "recovery_phrase_replaced"
-	RecoveryUsed           AuditLogEntryAction = "recovery_used"
-	TokenCreate            AuditLogEntryAction = "token_create"
-	TokenExtend            AuditLogEntryAction = "token_extend"
-	TokenPurge             AuditLogEntryAction = "token_purge"
-	TokenRevoke            AuditLogEntryAction = "token_revoke"
-	TokenRotate            AuditLogEntryAction = "token_rotate"
-	Update                 AuditLogEntryAction = "update"
+	Create                 AuditAction = "create"
+	Delete                 AuditAction = "delete"
+	Read                   AuditAction = "read"
+	RecoveryPhraseReplaced AuditAction = "recovery_phrase_replaced"
+	RecoveryUsed           AuditAction = "recovery_used"
+	TokenCreate            AuditAction = "token_create"
+	TokenExtend            AuditAction = "token_extend"
+	TokenPurge             AuditAction = "token_purge"
+	TokenRevoke            AuditAction = "token_revoke"
+	TokenRotate            AuditAction = "token_rotate"
+	Update                 AuditAction = "update"
 )
 
-// Valid indicates whether the value is a known member of the AuditLogEntryAction enum.
-func (e AuditLogEntryAction) Valid() bool {
+// Valid indicates whether the value is a known member of the AuditAction enum.
+func (e AuditAction) Valid() bool {
 	switch e {
 	case Create:
 		return true
@@ -186,6 +186,13 @@ type AddConsumerRequest struct {
 	Name string `json:"name"`
 }
 
+// AuditAction What happened. `create`, `read`, `update` and `delete` are about a
+// secret object. The `token_` actions are about a token, and then
+// `object_id` is the token's id and never its secret. The `recovery_`
+// actions are about the owner's recovery phrase, and then `object_id`
+// is the owner's user id.
+type AuditAction string
+
 // AuditActorOption defines model for AuditActorOption.
 type AuditActorOption struct {
 	// Label What to show the user - "admin", "token:<id>" for a write token,
@@ -204,7 +211,7 @@ type AuditLogEntry struct {
 	// `object_id` is the token's id and never its secret. The `recovery_`
 	// actions are about the owner's recovery phrase, and then `object_id`
 	// is the owner's user id.
-	Action AuditLogEntryAction `json:"action"`
+	Action AuditAction `json:"action"`
 
 	// ActorId The specific token id or admin account this call was
 	// authenticated as - absent for an unauthenticated read.
@@ -244,13 +251,6 @@ type AuditLogEntry struct {
 	// VariantId The UUID of the object the entry is about. `object_id` is only its name, which several variants can share. Left out of an entry written before this was recorded.
 	VariantId *openapi_types.UUID `json:"variant_id,omitempty"`
 }
-
-// AuditLogEntryAction What happened. `create`, `read`, `update` and `delete` are about a
-// secret object. The `token_` actions are about a token, and then
-// `object_id` is the token's id and never its secret. The `recovery_`
-// actions are about the owner's recovery phrase, and then `object_id`
-// is the owner's user id.
-type AuditLogEntryAction string
 
 // AuditLogEntryActorType The kind of verified credential that authenticated this call -
 // absent for an unauthenticated read. Unlike caller, this is
@@ -1170,6 +1170,20 @@ type QueryAuditLogParams struct {
 	// returns it as one of the actor filter's own selectable
 	// values, alongside every real actor.
 	Actor *string `form:"actor,omitempty" json:"actor,omitempty"`
+
+	// Action Keep only entries with one of these actions. Repeat the parameter
+	// to allow several (`action=create&action=delete`). An unknown
+	// action is a 400.
+	Action *[]AuditAction `form:"action,omitempty" json:"action,omitempty"`
+
+	// NotAction Drop entries with any of these actions. Repeat the parameter to
+	// drop several. `not_action=read` is "everything except reads",
+	// and it also covers any action added later, which listing the
+	// others in `action` would not. With both given, an entry must
+	// match `action` and not match `not_action`, so naming one action in
+	// both gives an empty result, not an error. An unknown action is a
+	// 400.
+	NotAction *[]AuditAction `form:"not_action,omitempty" json:"not_action,omitempty"`
 
 	// From Restrict to entries at or after this time.
 	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
@@ -2801,6 +2815,30 @@ func NewQueryAuditLogRequest(server string, params *QueryAuditLogParams) (*http.
 		if params.Actor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "actor", *params.Actor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Action != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "action", *params.Action, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.NotAction != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "not_action", *params.NotAction, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
