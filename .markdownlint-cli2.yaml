@@ -4,6 +4,9 @@
 globs:
   - "**/*.md"
 
+# Vale styles are synced into styles/ and git-ignored; they aren't ours to lint.
+gitignore: true
+
 ignores:
   - CHANGELOG.md # written by the release job, not by hand
   - "**/node_modules/**"
