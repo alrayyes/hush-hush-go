@@ -13,3 +13,9 @@ node_modules/
 
 # Written by the release job, not by hand.
 CHANGELOG.md
+
+# The Vale image supplies these styles and `vale sync` markers; only our own
+# vocabulary under styles/config/ is tracked.
+/styles/Google/
+/styles/proselint/
+/styles/.synced*
