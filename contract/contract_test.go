@@ -71,6 +71,13 @@ func TestContract_Health(t *testing.T) {
 	}
 }
 
+func TestContract_Ready(t *testing.T) {
+	client := mustClient(t)
+	if _, err := client.Ready(context.Background()); err != nil {
+		t.Fatalf("Ready: %v", err)
+	}
+}
+
 func TestContract_AuthStatus(t *testing.T) {
 	client := mustClient(t)
 	if _, err := client.AuthStatus(context.Background()); err != nil {
