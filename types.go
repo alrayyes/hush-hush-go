@@ -54,9 +54,13 @@ type (
 	OwnerIdentity = genclient.OwnerIdentity
 	// AuditLogEntry is one entry returned by QueryAuditLog.
 	AuditLogEntry = genclient.AuditLogEntry
-	// AuditLogEntryAction is an AuditLogEntry's recorded action — see the
-	// Action* constants below.
-	AuditLogEntryAction = genclient.AuditLogEntryAction
+	// AuditAction is an audit log action: what an AuditLogEntry records, and
+	// what AuditLogFilter.Action and NotAction filter on. See the Action*
+	// constants below.
+	AuditAction = genclient.AuditAction
+	// AuditLogEntryAction is the old name of AuditAction, kept so existing
+	// callers still compile.
+	AuditLogEntryAction = genclient.AuditAction
 	// AuditLogEntryActorType is an AuditLogEntry's verified actor kind —
 	// see the ActorType* constants below.
 	AuditLogEntryActorType = genclient.AuditLogEntryActorType

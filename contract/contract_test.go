@@ -123,6 +123,20 @@ func TestContract_QueryAuditLog(t *testing.T) {
 	}
 }
 
+func TestContract_QueryAuditLog_ByAction(t *testing.T) {
+	// Prism validates the request against the pinned spec, so this proves
+	// repeated action and not_action parameters are ones hush-hush's spec
+	// accepts.
+	client := mustClient(t)
+	filter := hushhush.AuditLogFilter{
+		Action:    []hushhush.AuditAction{hushhush.ActionCreate, hushhush.ActionUpdate},
+		NotAction: []hushhush.AuditAction{hushhush.ActionRead},
+	}
+	if _, err := client.QueryAuditLog(context.Background(), filter); err != nil {
+		t.Fatalf("QueryAuditLog: %v", err)
+	}
+}
+
 func TestContract_ListObjectsFiltered_ByTags(t *testing.T) {
 	// Prism validates the request against the pinned spec, so this proves a
 	// repeated tag parameter is one hush-hush's spec accepts.
