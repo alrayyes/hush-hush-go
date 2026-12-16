@@ -285,6 +285,8 @@ func TestActionConstantsMatchTheirWireValues(t *testing.T) {
 	}
 
 	for action, wire := range want {
-		assert.Equal(t, wire, string(action))
+		if string(action) != wire {
+			t.Errorf("action = %q, want %q", action, wire)
+		}
 	}
 }
