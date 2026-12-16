@@ -99,7 +99,7 @@ returns the owner's escrowed public key, which a client adds as a recipient
 before sealing to honor `keep_readable_copy`; it works with an API key and
 needs hush-hush v2.54.0 or later. `PatchObject` needs v3.10.0 or later.
 `Health` says the process is up; `Ready` says its database can serve a request,
-and returns an `*APIError` (503) when it can't. Neither needs a credential.
+and fails with a 503 `*APIError` when it can't. Neither needs a credential.
 Consumer read tokens (`CreateConsumerToken`, `ListConsumerTokens`,
 `RotateConsumerToken`, `RevokeConsumerToken`, `PurgeConsumerToken`) always
 require a credential too, the same as the consumer directory — this client's
