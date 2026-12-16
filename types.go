@@ -83,6 +83,14 @@ const (
 	ActionRead   = genclient.Read
 	ActionUpdate = genclient.Update
 	ActionDelete = genclient.Delete
+
+	ActionTokenCreate            = genclient.TokenCreate
+	ActionTokenRotate            = genclient.TokenRotate
+	ActionTokenExtend            = genclient.TokenExtend
+	ActionTokenRevoke            = genclient.TokenRevoke
+	ActionTokenPurge             = genclient.TokenPurge
+	ActionRecoveryUsed           = genclient.RecoveryUsed
+	ActionRecoveryPhraseReplaced = genclient.RecoveryPhraseReplaced
 )
 
 // Audit log entry actor types, for comparing against AuditLogEntry.ActorType.
