@@ -266,3 +266,27 @@ func TestClient_QueryAuditLog_ActionFilters(t *testing.T) {
 		})
 	}
 }
+
+func TestActionConstantsMatchTheirWireValues(t *testing.T) {
+	t.Parallel()
+
+	want := map[hushhush.AuditAction]string{
+		hushhush.ActionCreate:                 "create",
+		hushhush.ActionRead:                   "read",
+		hushhush.ActionUpdate:                 "update",
+		hushhush.ActionDelete:                 "delete",
+		hushhush.ActionTokenCreate:            "token_create",
+		hushhush.ActionTokenRotate:            "token_rotate",
+		hushhush.ActionTokenExtend:            "token_extend",
+		hushhush.ActionTokenRevoke:            "token_revoke",
+		hushhush.ActionTokenPurge:             "token_purge",
+		hushhush.ActionRecoveryUsed:           "recovery_used",
+		hushhush.ActionRecoveryPhraseReplaced: "recovery_phrase_replaced",
+	}
+
+	for action, wire := range want {
+		if string(action) != wire {
+			t.Errorf("action = %q, want %q", action, wire)
+		}
+	}
+}
