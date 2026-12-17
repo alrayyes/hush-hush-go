@@ -1,4 +1,4 @@
-module github.com/alrayyes/hush-hush-go/v5
+module github.com/alrayyes/hush-hush-go/v6
 
 go 1.26.9
 

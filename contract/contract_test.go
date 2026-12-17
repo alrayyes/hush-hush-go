@@ -15,7 +15,7 @@ import (
 	"os"
 	"testing"
 
-	hushhush "github.com/alrayyes/hush-hush-go/v5"
+	hushhush "github.com/alrayyes/hush-hush-go/v6"
 )
 
 func mustClient(t *testing.T) *hushhush.Client {

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/alrayyes/hush-hush-go/v5/internal/genclient"
+	"github.com/alrayyes/hush-hush-go/v6/internal/genclient"
 )
 
 // AuditLogFilter narrows a QueryAuditLog call. Filters combine with AND

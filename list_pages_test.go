@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	hushhush "github.com/alrayyes/hush-hush-go/v5"
+	hushhush "github.com/alrayyes/hush-hush-go/v6"
 )
 
 // ListObjects and ListConsumerTokens fetch every row however many there are
