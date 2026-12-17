@@ -64,27 +64,6 @@ func mustClientPreferringExample(t *testing.T, example string) *hushhush.Client 
 	return client
 }
 
-func TestContract_Health(t *testing.T) {
-	client := mustClient(t)
-	if _, err := client.Health(context.Background()); err != nil {
-		t.Fatalf("Health: %v", err)
-	}
-}
-
-func TestContract_Ready(t *testing.T) {
-	client := mustClient(t)
-	if _, err := client.Ready(context.Background()); err != nil {
-		t.Fatalf("Ready: %v", err)
-	}
-}
-
-func TestContract_AuthStatus(t *testing.T) {
-	client := mustClient(t)
-	if _, err := client.AuthStatus(context.Background()); err != nil {
-		t.Fatalf("AuthStatus: %v", err)
-	}
-}
-
 func TestContract_CreateGetDeleteObject(t *testing.T) {
 	client := mustClient(t)
 	ctx := context.Background()

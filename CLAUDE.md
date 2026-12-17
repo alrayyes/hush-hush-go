@@ -19,7 +19,7 @@ specific to this repo.
   regenerating from the pinned spec submodule produces.
 - **`hush-hush/` is the whole hush-hush repo, pulled in as a git
   submodule** pinned to one of its commits, only for its
-  `hush-hush/api/openapi.yaml` — not this repo's own spec. Clone with
+  `hush-hush/api/openapi.sdk.yaml` — not this repo's own spec. Clone with
   `--recurse-submodules`. A spec change belongs in hush-hush; this repo
   picks it up on the next scheduled regeneration.
 - **No goreleaser, no Dockerfile.** This is a library, not a binary or
