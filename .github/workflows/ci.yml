@@ -52,6 +52,8 @@ jobs:
           submodules: recursive
       - name: A failed diff fails the audit job
         run: ./scripts/test-audit-diff.sh
+      - name: Check the coverage page is ReportGenerator's
+        run: ./scripts/test-coverage-report.sh && ./scripts/hook-tool.sh shellcheck scripts/test-coverage-report.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -67,11 +69,9 @@ jobs:
           go tool cover -func=coverage.out | tail -1 |
             awk '{ print "**Coverage: " $3 "**" }' >> "$GITHUB_STEP_SUMMARY"
       - name: Build the coverage reports
-        # Cobertura XML for tools that read it, and the HTML view for a
-        # person. `pages` publishes both next to the JUnit file.
-        run: |
-          go tool gocover-cobertura < coverage.out > coverage.xml
-          go tool cover -html=coverage.out -o coverage.html
+        # Cobertura XML for tools that read it. `assemble-reports` turns it
+        # into the page a person reads.
+        run: go tool gocover-cobertura < coverage.out > coverage.xml
       - name: Keep the reports for pages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -80,7 +80,6 @@ jobs:
             junit.xml
             coverage.out
             coverage.xml
-            coverage.html
           if-no-files-found: error
           retention-days: 1
       - name: Upload coverage to Codecov
@@ -355,9 +354,21 @@ jobs:
         run: |
           mkdir -p _site/reports/tests _site/reports/coverage
           cp _go-reports/junit.xml _site/reports/tests/junit.xml
-          cp _go-reports/coverage.html _site/reports/coverage/index.html
           cp _go-reports/coverage.xml _go-reports/coverage.out _site/reports/coverage/
           cp scripts/reports-index.html _site/reports/index.html
+      # Go's own HTML page opens on one file with no total, a legend over its
+      # first line and no viewport tag. ReportGenerator builds a summary and a
+      # sortable table from the Cobertura file.
+      - name: Build the coverage page
+        uses: danielpalme/ReportGenerator-GitHub-Action@fd404d06b34ea07a99ad9bf691bfc0b2cb9fcdb4 # 5.6.3
+        with:
+          reports: _site/reports/coverage/coverage.xml
+          targetdir: _site/reports/coverage
+          reporttypes: Html_Light
+      - name: Check the coverage page
+        run: |
+          grep -q 'viewport' _site/reports/coverage/index.html
+          grep -qi 'line coverage' _site/reports/coverage/index.html
       # Passed on as an output, so rerunning only the deploy still asks for the
       # artifact that was uploaded.
       - id: pages-artifact
