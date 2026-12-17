@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.0](https://github.com/alrayyes/hush-hush-go/compare/v5.5.1...v6.0.0) (2026-12-17)
+
+
+### ⚠ BREAKING CHANGES
+
+* Client.Health, Client.Ready and Client.AuthStatus, and the Health, Ready and AuthStatus types, are removed.
+
+### Features
+
+* generate from the filtered sdk spec ([#430](https://github.com/alrayyes/hush-hush-go/issues/430)) ([5ee61b4](https://github.com/alrayyes/hush-hush-go/commit/5ee61b408acb6f8a075f017cab6250e7e3283bed))
+
 ## [5.5.1](https://github.com/alrayyes/hush-hush-go/compare/v5.5.0...v5.5.1) (2026-12-17)
 
 
