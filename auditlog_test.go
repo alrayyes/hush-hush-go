@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	hushhush "github.com/alrayyes/hush-hush-go/v5"
+	hushhush "github.com/alrayyes/hush-hush-go/v6"
 )
 
 func TestClient_QueryAuditLog_Filters(t *testing.T) {

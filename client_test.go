@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	hushhush "github.com/alrayyes/hush-hush-go/v5"
+	hushhush "github.com/alrayyes/hush-hush-go/v6"
 )
 
 func TestNewClient_CredentialFromEnvironment(t *testing.T) {
