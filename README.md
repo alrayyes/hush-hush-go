@@ -115,8 +115,8 @@ surface.
 
 The latest green run on `main` publishes its test and coverage reports at
 <https://apis.ryankes.eu/hush-hush-go/reports/>. It has the JUnit test results
-and the coverage as a `ReportGenerator` page (a summary and a sortable table),
-Cobertura XML and Go's native profile.
+and the coverage as a `ReportGenerator` page (a summary and a sortable table,
+with a link back to the reports page), Cobertura XML and Go's native profile.
 
 ## Versioning
 

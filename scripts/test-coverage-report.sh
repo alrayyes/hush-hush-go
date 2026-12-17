@@ -25,4 +25,18 @@ if ! grep -q 'viewport' "$workflow"; then
   failed=1
 fi
 
+# The page links back to the reports page. ReportGenerator has no such link, so
+# the assembly adds one after it runs.
+fixture=$(mktemp)
+trap 'rm -f "$fixture"' EXIT
+printf '<!DOCTYPE html>\n<html><head><meta name="viewport" content="width=device-width"></head>\n<body class="x"><h1>Summary</h1></body></html>\n' >"$fixture"
+if ! scripts/link-coverage-back.sh "$fixture" || ! grep -q 'href="../"' "$fixture"; then
+  echo "FAIL: scripts/link-coverage-back.sh did not add a link to ../"
+  failed=1
+fi
+if ! grep -q 'scripts/link-coverage-back.sh' "$workflow"; then
+  echo "FAIL: $workflow: want a step that runs scripts/link-coverage-back.sh"
+  failed=1
+fi
+
 exit "$failed"
