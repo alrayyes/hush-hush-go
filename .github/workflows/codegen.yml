@@ -20,7 +20,7 @@
 # already classified the spec diff into the commit type before this job
 # ever runs — matching node/php/python.
 #
-# "Check whether the spec actually moved" below diffs api/openapi.yaml's
+# "Check whether the spec actually moved" below diffs api/openapi.sdk.yaml's
 # own content, not the submodule pointer: the pointer advances on every
 # commit to hush-hush's main, most of which never touch the spec, and a
 # no-op regeneration (a diff of nothing but the embedded spec-commit
@@ -74,7 +74,7 @@ jobs:
       - name: Pull hush-hush's latest spec
         run: git submodule update --remote hush-hush
 
-      # Diffs api/openapi.yaml's own content, not the submodule commit: the
+      # Diffs api/openapi.sdk.yaml's own content, not the submodule commit: the
       # submodule pointer moves on every hush-hush commit, most of which
       # never touch the spec, and comparing commit SHAs alone treated an
       # unrelated main-branch change as a spec change every time. A bump of
@@ -84,8 +84,8 @@ jobs:
       - name: Check whether the spec actually moved
         id: moved
         run: |
-          git -C hush-hush show "${{ steps.before.outputs.sha }}:api/openapi.yaml" > "$RUNNER_TEMP/before.yaml"
-          class=$(./scripts/spec-change.sh "$RUNNER_TEMP/before.yaml" hush-hush/api/openapi.yaml)
+          git -C hush-hush show "${{ steps.before.outputs.sha }}:api/openapi.sdk.yaml" > "$RUNNER_TEMP/before.yaml"
+          class=$(./scripts/spec-change.sh "$RUNNER_TEMP/before.yaml" hush-hush/api/openapi.sdk.yaml)
           if [ "$class" = "changed" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "sha=$(git -C hush-hush rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -102,7 +102,7 @@ jobs:
         if: steps.moved.outputs.changed == 'true'
         id: classify
         run: |
-          if oasdiff breaking "$RUNNER_TEMP/before.yaml" hush-hush/api/openapi.yaml --fail-on ERR > /tmp/breaking.txt 2>&1; then
+          if oasdiff breaking "$RUNNER_TEMP/before.yaml" hush-hush/api/openapi.sdk.yaml --fail-on ERR > /tmp/breaking.txt 2>&1; then
             echo "breaking=false" >> "$GITHUB_OUTPUT"
           else
             echo "breaking=true" >> "$GITHUB_OUTPUT"

@@ -86,30 +86,6 @@ func TestClient_GetObject_UnauthenticatedReadSucceeds(t *testing.T) {
 	}
 }
 
-func TestClient_AuthStatus_UnauthenticatedSucceeds(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if auth := r.Header.Get("Authorization"); auth != "" {
-			t.Errorf("unexpected Authorization header on AuthStatus: %q", auth)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_ = json.NewEncoder(w).Encode(hushhush.AuthStatus{Bootstrapped: true})
-	}))
-	defer srv.Close()
-
-	client, err := hushhush.NewClient(srv.URL) // no credential set at all
-	if err != nil {
-		t.Fatalf("NewClient: %v", err)
-	}
-	status, err := client.AuthStatus(context.Background())
-	if err != nil {
-		t.Fatalf("AuthStatus: %v", err)
-	}
-	if !status.Bootstrapped {
-		t.Errorf("AuthStatus.Bootstrapped = false, want true")
-	}
-}
-
 func TestClient_XCaller_IsPerRequest(t *testing.T) {
 	var gotCaller string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -679,47 +655,5 @@ func TestClient_GetObjectUsedBy_SendsTheAPIKey(t *testing.T) {
 	}
 	if want := "Bearer secret-token"; gotAuth != want {
 		t.Errorf("Authorization header = %q, want %q", gotAuth, want)
-	}
-}
-
-func TestClient_Ready_OK(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/readyz" {
-			t.Errorf("path = %q, want /readyz", r.URL.Path)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	}))
-	defer srv.Close()
-
-	client, err := hushhush.NewClient(srv.URL)
-	if err != nil {
-		t.Fatalf("NewClient: %v", err)
-	}
-	ready, err := client.Ready(context.Background())
-	if err != nil {
-		t.Fatalf("Ready: %v", err)
-	}
-	if ready.Status != "ok" {
-		t.Errorf("Ready.Status = %q, want ok", ready.Status)
-	}
-}
-
-func TestClient_Ready_UnavailableIsAnAPIError(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = w.Write([]byte(`{"status":"unavailable"}`))
-	}))
-	defer srv.Close()
-
-	client, err := hushhush.NewClient(srv.URL)
-	if err != nil {
-		t.Fatalf("NewClient: %v", err)
-	}
-	_, err = client.Ready(context.Background())
-	var apiErr *hushhush.APIError
-	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusServiceUnavailable {
-		t.Fatalf("Ready error = %v, want an *APIError with status 503", err)
 	}
 }
