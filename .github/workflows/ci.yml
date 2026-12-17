@@ -53,7 +53,7 @@ jobs:
       - name: A failed diff fails the audit job
         run: ./scripts/test-audit-diff.sh
       - name: Check the coverage page is ReportGenerator's
-        run: ./scripts/test-coverage-report.sh && ./scripts/hook-tool.sh shellcheck scripts/test-coverage-report.sh
+        run: ./scripts/test-coverage-report.sh && ./scripts/hook-tool.sh shellcheck scripts/test-coverage-report.sh scripts/link-coverage-back.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -365,11 +365,8 @@ jobs:
           reports: _site/reports/coverage/coverage.xml
           targetdir: _site/reports/coverage
           reporttypes: Html_Light
-      # ReportGenerator has no setting for a link out of its own report.
-      - name: Link the coverage page to the reports page
-        run: >-
-          sed -i 's|<body[^>]*>|&<p style="margin:0;padding:8px 10px"><a href="../">All reports</a></p>|'
-          _site/reports/coverage/index.html
+      - name: Link the coverage page back to the reports
+        run: scripts/link-coverage-back.sh _site/reports/coverage/index.html
       - name: Check the coverage page
         run: |
           grep -q 'href="../"' _site/reports/coverage/index.html
