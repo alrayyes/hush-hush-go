@@ -25,4 +25,9 @@ if ! grep -q 'viewport' "$workflow"; then
   failed=1
 fi
 
+if ! grep -qF "grep -q 'href=\"../\"'" "$workflow"; then
+  echo "FAIL: $workflow: want a step that checks the page links back to the reports page"
+  failed=1
+fi
+
 exit "$failed"

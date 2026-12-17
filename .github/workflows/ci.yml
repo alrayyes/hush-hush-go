@@ -365,8 +365,14 @@ jobs:
           reports: _site/reports/coverage/coverage.xml
           targetdir: _site/reports/coverage
           reporttypes: Html_Light
+      # ReportGenerator has no setting for a link out of its own report.
+      - name: Link the coverage page to the reports page
+        run: >-
+          sed -i 's|<body[^>]*>|&<p style="margin:0;padding:8px 10px"><a href="../">All reports</a></p>|'
+          _site/reports/coverage/index.html
       - name: Check the coverage page
         run: |
+          grep -q 'href="../"' _site/reports/coverage/index.html
           grep -q 'viewport' _site/reports/coverage/index.html
           grep -qi 'line coverage' _site/reports/coverage/index.html
       # Passed on as an output, so rerunning only the deploy still asks for the
