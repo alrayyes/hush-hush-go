@@ -354,6 +354,7 @@ jobs:
         run: |
           mkdir -p _site/reports/tests _site/reports/coverage
           cp _go-reports/junit.xml _site/reports/tests/junit.xml
+          python3 scripts/tests-index.py _site/reports/tests
           cp _go-reports/coverage.xml _go-reports/coverage.out _site/reports/coverage/
           cp scripts/reports-index.html _site/reports/index.html
       # Go's own HTML page opens on one file with no total, a legend over its
