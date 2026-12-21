@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.0.1](https://github.com/alrayyes/hush-hush-go/compare/v6.0.0...v6.0.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** bump the go group and regenerate the client ([#444](https://github.com/alrayyes/hush-hush-go/issues/444)) ([af04bad](https://github.com/alrayyes/hush-hush-go/commit/af04bade85ebfbf82dcd0c00b33f973bfddf6f32)), refs [#443](https://github.com/alrayyes/hush-hush-go/issues/443)
+
 ## [6.0.0](https://github.com/alrayyes/hush-hush-go/compare/v5.5.1...v6.0.0) (2026-12-17)
 
 
