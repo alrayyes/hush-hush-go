@@ -2,9 +2,9 @@
 set -eu
 
 # Report-only dead-code check. This is a library with no main of its own, so
-# `-test` makes the tests the callers: what's printed is what nothing, tests
-# included, reaches and .deadcode-allow doesn't list. An exported function
-# listed here is untested API, not dead code: don't delete it. Exits 0 with or
+# `-test` makes the tests the callers: what's printed is what nothing, untagged
+# tests included, reaches and .deadcode-allow doesn't list. An exported function
+# listed here is public API no untagged test calls, not dead code: don't delete it. Exits 0 with or
 # without findings; a broken run exits non-zero. `--list` prints every finding,
 # the way to write the grandfather list.
 #

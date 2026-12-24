@@ -54,8 +54,9 @@ bun run lint:md
 
 [`deadcode`](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode) reports
 functions nothing reaches. This is a library with no `main`, so it runs with
-`-test` and the tests are the callers. An exported function it lists is untested
-API, not dead code. It's report-only: CI runs `scripts/deadcode-report`, which
+`-test` and the tests are the callers. It builds without tags, so a tagged test
+doesn't count. An exported function it lists is public API no untagged test
+calls, not dead code. It's report-only: CI runs `scripts/deadcode-report`, which
 prints what's new and passes either way. The script installs `deadcode` v0.54.0
 itself, so `go.mod` stays as consumers see it.
 
