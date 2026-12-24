@@ -1,0 +1,44 @@
+#!/usr/bin/env sh
+set -eu
+
+# Report-only dead-code check. This is a library with no main of its own, so
+# `-test` makes the tests the callers: what's printed is what nothing, untagged
+# tests included, reaches and .deadcode-allow doesn't list. An exported function
+# listed here is public API no untagged test calls, not dead code: don't delete it. Exits 0 with or
+# without findings; a broken run exits non-zero. `--list` prints every finding,
+# the way to write the grandfather list.
+#
+# One deadcode run sees one GOOS. The release builds for linux only; add an
+# OS to `builds` when a release does.
+
+builds="linux"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# Installed at a pinned version, not a go.mod `tool`: that would add modules to
+# every consumer's module graph.
+GOBIN="$tmp" go install golang.org/x/tools/cmd/deadcode@v0.54.0
+
+# One step per line, not a pipeline, so `set -e` sees each command fail.
+: >"$tmp/all"
+runs=0
+for os in $builds; do
+	GOOS=$os CGO_ENABLED=0 "$tmp/deadcode" -test \
+		-f '{{range .Funcs}}{{printf "%s %s\n" $.Path .Name}}{{end}}' ./... >"$tmp/raw"
+	sed '/^$/d' "$tmp/raw" >"$tmp/lines"
+	LC_ALL=C sort -u "$tmp/lines" >>"$tmp/all"
+	runs=$((runs + 1))
+done
+
+LC_ALL=C sort "$tmp/all" >"$tmp/sorted"
+uniq -c "$tmp/sorted" >"$tmp/counted"
+awk -v runs="$runs" '$1 == runs { sub(/^ *[0-9]+ /, ""); print }' "$tmp/counted" >"$tmp/dead"
+
+if [ "${1:-}" = "--list" ]; then
+	cat "$tmp/dead"
+	exit 0
+fi
+
+LC_ALL=C sort -u .deadcode-allow >"$tmp/allow"
+LC_ALL=C comm -23 "$tmp/dead" "$tmp/allow"
