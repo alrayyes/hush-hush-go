@@ -42,6 +42,12 @@ jobs:
       - run: ./scripts/hook-tool.sh golangci-lint golangci-lint run ./...
       - name: gofmt
         run: gofmt -l . | (! grep .)
+      # Report-only: prints functions nothing reaches that .deadcode-allow
+      # doesn't list. A finding passes, a broken run fails. Not a hook.
+      - name: deadcode (report-only)
+        run: scripts/deadcode-report
+      - name: the dead-code report's cases
+        run: sh scripts/test-deadcode-report && shellcheck scripts/deadcode-report scripts/test-deadcode-report
 
   test:
     runs-on: ubuntu-24.04
