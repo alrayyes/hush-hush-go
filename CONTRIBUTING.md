@@ -50,6 +50,11 @@ bun run format:check       # biome format, add --write to fix
 bun run lint:md
 ```
 
+CI's `test` job runs the tests twice: once with `-race`, once for coverage.
+They're apart on purpose. Atomic coverage counters look like synchronization to
+the [race detector](https://go.dev/doc/articles/race_detector), so one run doing
+both misses real races.
+
 ## Dead code
 
 [`deadcode`](https://pkg.go.dev/golang.org/x/tools/cmd/deadcode) reports
