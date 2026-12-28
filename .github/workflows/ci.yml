@@ -60,16 +60,21 @@ jobs:
         run: ./scripts/test-audit-diff.sh
       - name: Check the coverage page is ReportGenerator's
         run: ./scripts/test-coverage-report.sh && ./scripts/hook-tool.sh shellcheck scripts/test-coverage-report.sh scripts/link-coverage-back.sh
+      - name: Check the race run collects no coverage
+        run: ./scripts/test-race-step.sh && ./scripts/hook-tool.sh shellcheck scripts/test-race-step.sh
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-      - name: go test (hand-written layer only; see design.md's testing layers)
+      # Two runs on purpose: atomic coverage counters look like synchronization
+      # to the race detector, so a -race run that collects coverage misses
+      # races. scripts/test-race-step.sh keeps them apart.
+      - name: go test -race (hand-written layer only; see design.md's testing layers)
         # gotestsum wraps go test for the JUnit report Test Analytics
         # needs, on top of the same human-readable output go test already
         # gave.
-        run: >-
-          go tool gotestsum --junitfile junit.xml --
-          -race -covermode=atomic -coverprofile=coverage.out ./...
+        run: go tool gotestsum --junitfile junit.xml -- -race ./...
+      - name: go test (coverage)
+        run: go test -coverprofile=coverage.out ./...
       - name: Report coverage
         run: |
           go tool cover -func=coverage.out | tail -1 |
