@@ -3,27 +3,34 @@
 # human would from the UI, then let GitHub wait for the same checks every
 # other pull request waits for.
 #
-# Every Dependabot PR gets this, not just patch/minor — GitHub's own
-# auto-merge only ever completes a merge once checks are green, so a major
-# bump that breaks CI just sits armed-but-blocked rather than merging
-# broken. Per the standing CLAUDE.md exception ("merge one yourself once
-# every check is green, no separate ask"), there's no separate gate on
-# update-type layered on top of the green-check gate.
+# pull_request_target, not pull_request: the merge needs RELEASE_TOKEN, because
+# GitHub starts no workflow for the push a GITHUB_TOKEN merge makes, and a run
+# Dependabot triggers on pull_request can't read Actions secrets. The job holds
+# a real credential, so it must never check out or run the pull request's code.
 name: dependabot-auto-merge
 
-on: pull_request
+on: pull_request_target
 
-permissions:
-  contents: write
-  pull-requests: write
+# Every step uses RELEASE_TOKEN, so the default token needs nothing.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   auto-merge:
-    if: github.actor == 'dependabot[bot]'
+    # The author, never the actor (whoever caused the last event), and only a
+    # branch of this repository, never a fork's. A push by anyone else doesn't
+    # arm it, but doesn't disarm it either.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'synchronize' || github.event.sender.login == 'dependabot[bot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
